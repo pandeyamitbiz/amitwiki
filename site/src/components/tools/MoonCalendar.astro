@@ -1,0 +1,69 @@
+---
+// The main phase times come from the hub's moon data. Each night's shape is placed between the
+// new moons around it, so the calendar always agrees with the phase times. Shown in the visitor's own time zone.
+import { moonPhases } from '../../lib/db';
+const phases = (await moonPhases()).map((r: any) => r.data ?? r);
+---
+<div class="card mc">
+  <div class="mc-bar">
+    <button class="btn outline" id="mc-prev" aria-label="Previous month">Previous</button>
+    <h2 id="mc-title"></h2>
+    <button class="btn outline" id="mc-next" aria-label="Next month">Next</button>
+  </div>
+  <div id="mc-grid" class="mc-grid"></div>
+  <h3>Main phases this month</h3>
+  <ul id="mc-list" class="mc-list"></ul>
+  <p class="meta" id="mc-zone"></p>
+</div>
+<script is:inline define:vars={{ phases }}>
+  const P = phases.map((p) => ({ ...p, t: Date.parse(p.utc) }));
+  const news = P.filter((p) => p.phase === 'new').map((p) => p.t);
+  const LABEL = { new: 'New moon', first: 'First quarter', full: 'Full moon', last: 'Last quarter' };
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const years = [...new Set(P.map((p) => new Date(p.t).getUTCFullYear()))];
+  let view = new Date(); view = new Date(view.getFullYear(), view.getMonth(), 1);
+  if (!years.includes(view.getFullYear())) view = new Date(years[0], 0, 1);
+  function age(t) { // 0 = new, 0.5 = full, between the two new moons around t
+    let i = news.findIndex((n) => n > t);
+    if (i <= 0) return null;
+    return (t - news[i - 1]) / (news[i] - news[i - 1]);
+  }
+  function moonSvg(a) { // lit part drawn with two arcs; flat shapes, no images
+    const r = 14, k = Math.cos(2 * Math.PI * a), waxing = a < 0.5;
+    const rx = Math.abs(k) * r, sweepOuter = waxing ? 1 : 0, sweepInner = (k > 0) === waxing ? 0 : 1;
+    const lit = `M16 ${16 - r} A${r} ${r} 0 0 ${sweepOuter} 16 ${16 + r} A${rx} ${r} 0 0 ${sweepInner} 16 ${16 - r}Z`;
+    return `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="${r}" fill="#2b3b57"/><path d="${lit}" fill="#f3e9d2"/></svg>`;
+  }
+  function render() {
+    const y = view.getFullYear(), m = view.getMonth();
+    document.getElementById('mc-title').textContent = view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), pad = (first.getDay() + 6) % 7;
+    let html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="mc-head">${d}</div>`).join('');
+    html += '<div></div>'.repeat(pad);
+    for (let d = 1; d <= days; d++) {
+      const t = new Date(y, m, d, 21).getTime(); // the moon as it looks at 9 pm local time
+      const a = age(t);
+      const lit = a == null ? '' : Math.round((1 - Math.cos(2 * Math.PI * a)) / 2 * 100) + '%';
+      html += `<div class="mc-day"><span>${d}</span>${a == null ? '' : moonSvg(a)}<small>${lit}</small></div>`;
+    }
+    document.getElementById('mc-grid').innerHTML = html;
+    const start = new Date(y, m, 1).getTime(), end = new Date(y, m + 1, 1).getTime();
+    const fmt = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    document.getElementById('mc-list').innerHTML = P.filter((p) => p.t >= start && p.t < end)
+      .map((p) => `<li><strong>${p.phase === 'full' && p.name ? p.name : LABEL[p.phase]}</strong> ${fmt(p.t)}</li>`).join('') || '<li>No data for this month yet.</li>';
+    document.getElementById('mc-zone').textContent = `Times are in your time zone (${zone}). Brightness is how much of the moon is lit at 9 pm.`;
+  }
+  document.getElementById('mc-prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); };
+  document.getElementById('mc-next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); };
+  render();
+</script>
+<style is:global>
+  .mc-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .mc-bar h2 { margin: 0; }
+  .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 24px 0; }
+  .mc-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
+  .mc-day { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 88px; }
+  .mc-day span { align-self: flex-start; font-weight: 600; font-size: 13px; }
+  .mc-day small { font-size: 11px; color: var(--muted); }
+  .mc-list { padding-left: 20px; } .mc-list li { margin-bottom: 8px; }
+</style>

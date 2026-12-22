@@ -76,3 +76,8 @@ export const tzCities = () => q`
 export const sunCities = () => q`
   select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
   where d.slug = 'sun-cities' order by r.data->>'city'`;
+
+// Every main moon phase (UTC) for the moon calendar.
+export const moonPhases = () => q`
+  select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
+  where d.slug like 'moon-phases-%' order by r.row_key`;

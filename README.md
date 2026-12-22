@@ -9,7 +9,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 | `api/` | FastAPI: app endpoints, admin CRUD, publish to CDN, RevenueCat webhook, scheduled refresh | Google Cloud Run, us-east4 |
 | `site/` | Astro wiki site, static HTML, built from published rows | Cloudflare Pages |
 | `admin/` | React + Vite admin CRM | Cloudflare Pages behind Cloudflare Access |
-| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends`, `meeting_time` and `golden_hour` (analyze and tests run in CI) | each app |
+| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends`, `meeting_time`, `golden_hour` and `moon_calendar` (analyze and tests run in CI) | each app |
 
 ## State on 22 Dec 2026
 
@@ -32,6 +32,9 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   and golden hour on the 1st and 15th of each month, longest and shortest day) from `sun_calc.py` and GeoNames
   coordinates. A **golden hour calculator** at `/tools/golden-hour-calculator` and the third hero app,
   `flutter/apps/golden_hour`. Python, JavaScript and Dart use the same solar formulas and agree to the minute.
+- **Fourth topic, Moon phases:** `db/importers/moon_import.py` builds 12 month pages for 2027 (every main phase in
+  UTC, New York, London and Sydney time, with full moon names, Harvest Moon and Blue Moon rules) from PyEphem.
+  A **moon phase calendar** at `/tools/moon-phase-calendar` and the fourth hero app, `flutter/apps/moon_calendar`.
 - **Checks on every push** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
   `flutter analyze` plus `flutter test` for the Flutter package and both apps. No deploys, no secrets.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.

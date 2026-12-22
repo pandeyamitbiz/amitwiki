@@ -1,0 +1,20 @@
+name: moon_calendar
+description: Moon Calendar - tonight's moon, the next full moon and every phase this year. Fourth hero app on the hub.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hub_core:
+    path: ../../hub_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
