@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, HTTPException
 
 from ..auth import AdminUser, hash_key
+from ..csv_import import parse_csv
 from ..db import get_pool
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -49,6 +50,39 @@ async def _audit(conn, actor: str, action: str, table: str, target_id, before, a
            values ($1, $2, $3, $4, $5, $6)""",
         actor, action, table, target_id, before, after,
     )
+
+
+@router.post("/datasets/{dataset_id}/rows")
+async def import_dataset_csv(dataset_id: UUID, body: dict[str, Any] = Body(...), admin: str = AdminUser):
+    """Body: {"csv": "<text>", "key_column": "code", "replace": false}.
+    Upserts rows by the key column; with replace=true, rows not in the file are removed."""
+    try:
+        columns, rows = parse_csv(body.get("csv", ""), body.get("key_column", ""))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    async with get_pool().acquire() as conn, conn.transaction():
+        if not await conn.fetchval("select 1 from datasets where id = $1", dataset_id):
+            raise HTTPException(404, "unknown dataset")
+        if body.get("replace"):
+            await conn.execute("delete from dataset_rows where dataset_id = $1 and not (row_key = any($2::text[]))",
+                               dataset_id, list(rows))
+        await conn.executemany(
+            """insert into dataset_rows (dataset_id, row_key, data) values ($1, $2, $3)
+               on conflict (dataset_id, row_key) do update set data = excluded.data, updated_at = now()""",
+            [(dataset_id, k, v) for k, v in rows.items()])
+        await conn.execute("update datasets set columns = $2, refreshed_at = now() where id = $1",
+                           dataset_id, columns)
+        await _audit(conn, admin, "csv_import", "datasets", dataset_id, None,
+                     {"rows": len(rows), "replace": bool(body.get("replace"))})
+    return {"rows": len(rows), "columns": columns}
+
+
+@router.get("/datasets/{dataset_id}/rows")
+async def list_dataset_rows(dataset_id: UUID, limit: int = 200, admin: str = AdminUser):
+    rows = await get_pool().fetch(
+        "select row_key, data, updated_at from dataset_rows where dataset_id = $1 order by row_key limit $2",
+        dataset_id, min(limit, 1000))
+    return [dict(r) for r in rows]
 
 
 @router.get("/{table}")

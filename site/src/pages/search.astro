@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Search" description="Search every page, guide and tool.">
+  <h1>Search</h1>
+  <input id="q" type="search" placeholder="Search pages, guides and tools" autocomplete="off"
+    style="width:100%;max-width:720px;padding:16px;font-size:18px;border:2px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy)" />
+  <p id="count" class="meta" style="margin-top:16px"></p>
+  <div id="results" class="grid" style="margin-top:8px"></div>
+  <script is:inline>
+    const q = document.getElementById('q'), out = document.getElementById('results'), count = document.getElementById('count');
+    let items = [];
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const render = () => {
+      const term = q.value.trim().toLowerCase();
+      const hits = term ? items.filter((i) => (i.t + ' ' + i.s).toLowerCase().includes(term)).slice(0, 60) : [];
+      count.textContent = term ? `${hits.length} result${hits.length === 1 ? '' : 's'}` : '';
+      out.innerHTML = hits.map((i) => `<a class="card" href="${esc(i.u)}" style="text-decoration:none"><span class="tag">${esc(i.k)}</span><h3>${esc(i.t)}</h3><p>${esc(i.s)}</p></a>`).join('');
+    };
+    fetch('/search-index.json').then((r) => r.json()).then((d) => { items = d; const p = new URLSearchParams(location.search).get('q'); if (p) q.value = p; render(); });
+    q.addEventListener('input', render);
+  </script>
+</Base>

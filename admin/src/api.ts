@@ -19,5 +19,8 @@ export const api = {
   update: (table: string, id: string, data: object) => call<Row>(`/admin/${table}/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   publishApp: (slug: string) => call<{ version: number; files: string[] }>(`/admin/publish/app/${slug}`, { method: 'POST' }),
   publishSite: () => call<{ ok: boolean }>(`/admin/publish/site`, { method: 'POST' }),
+  importCsv: (id: string, csv: string, key_column: string, replace: boolean) =>
+    call<{ rows: number; columns: string[] }>(`/admin/datasets/${id}/rows`, { method: 'POST', body: JSON.stringify({ csv, key_column, replace }) }),
+  datasetRows: (id: string) => call<{ row_key: string; data: Record<string, any> }[]>(`/admin/datasets/${id}/rows`),
   newKey: (appId: string) => call<{ app_key: string }>(`/admin/apps/${appId}/keys`, { method: 'POST' }),
 };

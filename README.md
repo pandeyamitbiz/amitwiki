@@ -18,6 +18,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   workspace's network can't reach Neon's servers directly.
 - **Site:** builds (17 sample pages) from the sample data. With no database set, it still builds the static pages.
 - **Admin:** type-checks and builds. Not yet connected to a running API.
+- **Added later on 22 Dec:** CSV import for data tables (admin and API), a static search page with its own index, and `llms.txt` for AI search tools.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
 
 ## What you set up (your accounts)
@@ -58,6 +59,5 @@ cd admin && npm install && npm run dev
 ## Next build steps
 
 1. Run `flutter analyze` on `flutter/hub_core` and `flutter/app_template` and fix what it reports.
-2. CSV import for dataset rows in the admin and API.
-3. Per-tool interactive islands in `site/src/components/tools/`.
-4. `llms.txt` and per-topic sitemaps once there are enough pages.
+2. Per-tool interactive islands in `site/src/components/tools/`.
+3. Per-topic sitemaps once there are enough pages.
