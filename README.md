@@ -14,7 +14,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 ## State on 22 Dec 2026
 
 - **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows
-  in `db/seed_dev.sql` plus all four real topics below (142 pages, 165 data tables), for testing.
+  in `db/seed_dev.sql` plus all four real topics below (142 pages, 167 data tables), for testing.
 - **API:** written and unit-tested here (5 tests pass with `pytest`). Not run against Neon yet: the cloud workspace
   can reach Neon over HTTPS (which the site build uses) but not on the Postgres port the API needs.
 - **Site:** builds 168 pages from the `dev` branch, with no broken internal links; all four tools were checked in a browser. With no database set, it still builds the static pages.
@@ -33,7 +33,8 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   coordinates. A **golden hour calculator** at `/tools/golden-hour-calculator` and the third hero app,
   `flutter/apps/golden_hour`. Python, JavaScript and Dart use the same solar formulas and agree to the minute.
 - **Fourth topic, Moon phases:** `db/importers/moon_import.py` builds 12 month pages for 2027 (every main phase in
-  UTC, New York, London and Sydney time, with full moon names, Harvest Moon and Blue Moon rules) from PyEphem.
+  UTC, New York, London and Sydney time, with full moon names, Harvest Moon and Blue Moon rules) from PyEphem,
+  plus phase lists for 2026 to 2028, because the calendar needs the new moon either side of each night.
   A **moon phase calendar** at `/tools/moon-phase-calendar` and the fourth hero app, `flutter/apps/moon_calendar`.
 - **Checks on every push** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
   `flutter analyze` plus `flutter test` for the Flutter package, the app template and all four apps. No deploys, no secrets.

@@ -107,13 +107,16 @@ def build(year: int) -> dict:
             "rows": {p["utc"].isoformat(): {"phase": p.get("name", p["label"]) if p["phase"] == "full" else p["label"],
                                             **{k: local(p["utc"], z) for k, z in ZONES.items()}} for p in mp},
         })
-    # The whole year in one machine-friendly list, for the calendar tool and the app.
-    out["datasets"].append({
-        "id": sid("moon-all", year), "slug": f"moon-phases-{year}", "entity_id": None,
-        "name": f"All moon phases {year}", "columns": ["utc", "phase", "name"],
-        "licence": "Computed with PyEphem (LGPL)", "source_url": "https://rhodesmill.org/pyephem/",
-        "rows": {p["utc"].isoformat(): {"utc": p["utc"].strftime("%Y-%m-%dT%H:%MZ"), "phase": p["phase"], "name": p.get("name", "")} for p in ph},
-    })
+    # Whole years as machine-friendly lists, for the calendar tool and the app. A night's shape is placed
+    # between the new moons around it, so the years either side are needed to cover January and December.
+    for y in (year - 1, year, year + 1):
+        out["datasets"].append({
+            "id": sid("moon-all", y), "slug": f"moon-phases-{y}", "entity_id": None,
+            "name": f"All moon phases {y}", "columns": ["utc", "phase", "name"],
+            "licence": "Computed with PyEphem (LGPL)", "source_url": "https://rhodesmill.org/pyephem/",
+            "rows": {p["utc"].isoformat(): {"utc": p["utc"].strftime("%Y-%m-%dT%H:%MZ"), "phase": p["phase"], "name": p.get("name", "")}
+                     for p in (ph if y == year else phases(y))},
+        })
     return out
 
 

@@ -11,6 +11,11 @@ void main() {
     final a = moonAge(DateTime.utc(2027, 1, 22, 12, 17), phases)!;
     expect(illumination(a), greaterThan(0.98));
   });
+  test('early January uses the new moon from the year before', () {
+    final withLastYear = [Phase(DateTime.utc(2026, 12, 9, 0, 52), 'new', ''), ...phases];
+    final a = moonAge(DateTime.utc(2027, 1, 1), withLastYear)!;
+    expect(a, inInclusiveRange(0.7, 0.85)); // a day or two after the last quarter on 30 December
+  });
   test('outside the data there is no answer', () {
     expect(moonAge(DateTime.utc(2027, 1, 1), phases), isNull);
   });
