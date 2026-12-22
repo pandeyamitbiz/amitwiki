@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AdSlot from '../../components/AdSlot.astro';
-import { tools, md } from '../../lib/db';
+import Cards from '../../components/Cards.astro';
+import { pages, tools, md } from '../../lib/db';
 import LongWeekendPlanner from '../../components/tools/LongWeekendPlanner.astro';
 import MeetingPlanner from '../../components/tools/MeetingPlanner.astro';
 import GoldenHour from '../../components/tools/GoldenHour.astro';
@@ -12,14 +13,18 @@ export async function getStaticPaths() {
   return (await tools()).map((t) => ({ params: { tool: t.slug }, props: { t } }));
 }
 const { t } = Astro.props;
+const guides = (await pages('guide')).filter((g) => g.topic_slug && g.topic_slug === t.topic_slug);
 // Each tool's interactive part is its own island in src/components/tools/<slug>.astro (add per tool).
 ---
 <Base title={t.config?.seo_title ?? t.name} description={t.config?.summary}>
   <div class="crumbs"><a href="/">Home</a> / <a href="/tools">Tools</a></div>
   <h1>{t.name}</h1>
   <p class="lede">{t.config?.summary}</p>
-  {t.config?.island === 'long-weekend-planner' ? <LongWeekendPlanner /> : t.config?.island === 'meeting-planner' ? <MeetingPlanner /> : t.config?.island === 'golden-hour' ? <GoldenHour /> : t.config?.island === 'moon-calendar' ? <MoonCalendar /> : t.config?.island === 'working-days' ? <WorkingDays /> : t.config?.island === 'print-size' ? <PrintSize /> : <div class="card"><p>The tool loads here.</p></div>}
+  {t.config?.island === 'long-weekend-planner' ? <LongWeekendPlanner /> : t.config?.island === 'meeting-planner' ? <MeetingPlanner /> : t.config?.island === 'golden-hour' ? <GoldenHour /> : t.config?.island === 'moon-calendar' ? <MoonCalendar /> : t.config?.island === 'working-days' ? <WorkingDays /> : t.config?.island === 'print-size' ? <PrintSize /> : null}
   <AdSlot />
   <div class="read" set:html={md(t.config?.about_md)} />
   {t.app_slug && <p><a class="btn" href={`/apps/${t.app_slug}`}>Get {t.app_name} for Android</a></p>}
+  {t.topic_slug && <><h2>Read more</h2>
+    <Cards items={[{ href: `/${t.topic_slug}`, title: t.topic_name, text: 'Every page on this topic', tag: 'Topic' },
+      ...guides.map((g) => ({ href: `/guides/${g.slug}`, title: g.title, text: g.seo?.description, tag: 'Guide' }))]} /></>}
 </Base>

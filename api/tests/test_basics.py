@@ -13,7 +13,7 @@ def test_health_and_routes():
     assert c.get("/health").json() == {"ok": True}
     # the publish route is reached (it then fails only because no database is set here)
     c2 = TestClient(app, raise_server_exceptions=False)
-    assert c2.post("/admin/publish/site").status_code == 500
+    assert c2.get("/admin/publish/status").status_code == 500
     assert c2.get("/admin/not_a_table").status_code == 404
 
 
@@ -38,10 +38,10 @@ class FakeConn:
                             facts={"iata": "LHR"}, body_md="", sources=[], topic="airports",
                             type="airport", version=1, updated_at="2026-12-22")]
         if "from datasets" in sql:
-            return [{"id": uuid.uuid4(), "slug": "delays", "columns": ["avg_min"],
+            return [{"id": 7, "slug": "delays", "columns": ["avg_min"],
                      "source_url": None, "licence": "CC-BY", "refreshed_at": None}]
         if "from dataset_rows" in sql:
-            return [{"row_key": "LHR", "data": {"avg_min": 14}}]
+            return [{"dataset_id": 7, "row_key": "LHR", "data": {"avg_min": 14}}]
         if "from app_config" in sql:
             return [{"key": "interstitial_cap", "value": 1}]
         return []
@@ -60,4 +60,5 @@ def test_bundle_shape():
     manifest = json.loads(files["manifest.json"])
     assert manifest["config"] == {"interstitial_cap": 1}
     assert {f["path"] for f in manifest["files"]} == {"content/en.json", "datasets/delays.json"}
+    assert json.loads(files["datasets/delays.json"])["rows"] == [{"key": "LHR", "avg_min": 14}]
     assert json.loads(files["content/en.json"])["entities"][0]["facts"]["iata"] == "LHR"

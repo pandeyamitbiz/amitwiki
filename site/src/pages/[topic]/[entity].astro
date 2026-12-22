@@ -33,8 +33,8 @@ const updated = new Date(e.updated_at).toISOString().slice(0, 10);
       <div set:html={md(e.body_md)} />
       {data.map((d) => <section>
         <h2>{d.name}</h2>
-        <table><thead><tr>{(d.columns ?? []).map((c: string) => <th>{heading(c)}</th>)}</tr></thead>
-          <tbody>{(d.rows ?? []).map((r: any) => <tr>{(d.columns ?? []).map((c: string) => <td>{r[c]}</td>)}</tr>)}</tbody></table>
+        <div class="scroll"><table><thead><tr>{(d.columns ?? []).map((c: string) => <th>{heading(c)}</th>)}</tr></thead>
+          <tbody>{(d.rows ?? []).map((r: any) => <tr>{(d.columns ?? []).map((c: string) => <td>{r[c]}</td>)}</tr>)}</tbody></table></div>
         <p class="meta">{d.source_url && <>Source: <a href={d.source_url} rel="nofollow">{new URL(d.source_url).hostname}</a>. </>}{d.licence && <>Licence: {d.licence}.</>}</p>
       </section>)}
       {(e.sources ?? []).length > 0 && <><h2>Sources</h2><ul>{e.sources.map((s: any) => <li><a href={s.url} rel="nofollow">{s.title ?? s.url}</a></li>)}</ul></>}

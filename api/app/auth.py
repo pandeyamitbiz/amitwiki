@@ -34,12 +34,15 @@ async def current_admin(cf_access_jwt_assertion: str = Header(None)) -> str:
     """Cloudflare Access puts a signed token on every request that passed its login."""
     if settings.env == "dev" and not settings.cf_access_aud:
         return "dev@localhost"  # local development only
+    if not settings.cf_access_aud or not settings.cf_access_team_domain:
+        raise HTTPException(503, "admin sign-in is not set up (CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN)")
     if not cf_access_jwt_assertion:
         raise HTTPException(401, "missing Cloudflare Access token")
     try:
         key = _jwks_client().get_signing_key_from_jwt(cf_access_jwt_assertion).key
         claims = jwt.decode(cf_access_jwt_assertion, key, algorithms=["RS256"],
-                            audience=settings.cf_access_aud)
+                            audience=settings.cf_access_aud,
+                            issuer=f"https://{settings.cf_access_team_domain}")
     except jwt.PyJWTError as e:
         raise HTTPException(401, f"bad Cloudflare Access token: {e}")
     return claims.get("email", "unknown")

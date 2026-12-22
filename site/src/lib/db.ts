@@ -11,14 +11,31 @@ async function q<T = any>(strings: TemplateStringsArray, ...values: any[]): Prom
   return (await sql(strings, ...values)) as T[];
 }
 
-export const md = (s?: string | null) => (s ? (marked.parse(s) as string) : '');
+export const site = {
+  name: import.meta.env.SITE_NAME || 'Your Hub',
+  developer: import.meta.env.DEVELOPER_NAME || 'the developer',
+  contact: import.meta.env.CONTACT_EMAIL || '',
+  adsense: import.meta.env.ADSENSE_CLIENT || '',
+  ga4: import.meta.env.GA4_ID || '',
+};
+
+// {{site}}, {{developer}} and {{contact}} in page text come from the build settings, not the database.
+export const fill = (s?: string | null) => (s ?? '')
+  .replaceAll('{{site}}', site.name).replaceAll('{{developer}}', site.developer)
+  .replaceAll('**{{contact}}**', site.contact ? `[${site.contact}](mailto:${site.contact})` : '(address not set yet)');
+
+// Wide tables scroll inside their own box on a phone.
+export const md = (s?: string | null) => (s
+  ? (marked.parse(fill(s)) as string).replaceAll('<table>', '<div class="scroll"><table>').replaceAll('</table>', '</table></div>') : '');
 
 // Table headings from column names: new_york -> New York, day_length -> Day length, utc -> UTC.
 const HEADINGS: Record<string, string> = { utc: 'UTC', new_york: 'New York', dpi: 'DPI' };
 export const heading = (c: string) => HEADINGS[c] ?? (c.charAt(0).toUpperCase() + c.slice(1)).replaceAll('_', ' ');
 
 export const topics = () => q`
-  select id, parent_id, slug, name, intro_md, seo from topics order by sort_order, name`;
+  select t.id, t.parent_id, t.slug, t.name, t.intro_md, t.seo,
+    (select count(*)::int from entities e where e.topic_id = t.id and e.status = 'published' and e.locale = 'en') as pages
+  from topics t order by t.sort_order, t.name`;
 
 export const entitiesByTopic = (topicId: string) => q`
   select e.slug, e.name, e.summary from entities e
@@ -44,23 +61,21 @@ export const appsUsingTopic = (topicId: string) => q`
   select slug, name from apps where primary_topic_id = ${topicId} and status = 'live'`;
 
 export const pages = (kind: string) => q`
-  select * from pages where kind = ${kind} and status = 'published' and locale = 'en' and app_id is null`;
+  select p.*, t.slug as topic_slug, t.name as topic_name from pages p left join topics t on t.id = p.topic_id
+  where p.kind = ${kind} and p.status = 'published' and p.locale = 'en' and p.app_id is null order by p.title`;
 
 export const apps = () => q`
   select a.*, t.slug as topic_slug, t.name as topic_name from apps a
   left join topics t on t.id = a.primary_topic_id where a.status in ('testing','live')`;
 
+// A tool with no interactive part (config.island) has nothing to show yet, so it is left out.
 // The app join uses the same status rule as apps(), so a tool never links to an app page that isn't built.
 export const tools = () => q`
-  select t.*, a.slug as app_slug, a.name as app_name, a.play_url from tools t
-  left join apps a on a.id = t.app_id and a.status in ('testing','live')
-  where t.status = 'published'`;
-
-export const site = {
-  name: import.meta.env.SITE_NAME || 'Your Hub',
-  adsense: import.meta.env.ADSENSE_CLIENT || '',
-  ga4: import.meta.env.GA4_ID || '',
-};
+  select t.*, a.slug as app_slug, a.name as app_name, a.play_url, tp.slug as topic_slug, tp.name as topic_name
+  from tools t left join apps a on a.id = t.app_id and a.status in ('testing','live')
+  left join lateral (select x.slug, x.name from tool_sources s join topics x on x.id = s.topic_id
+    where s.tool_id = t.id order by x.name limit 1) tp on true
+  where t.status = 'published' and t.config->>'island' is not null order by t.name`;
 
 export const appPage = async (appId: string, slug: string) => (await q`
   select * from pages where app_id = ${appId} and slug = ${slug} and status = 'published' limit 1`)[0];

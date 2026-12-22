@@ -3,13 +3,12 @@
 // which Google Play requires. A written page in the admin (pages: kind legal,
 // slug privacy, app_id set) replaces this default.
 import Base from '../../../layouts/Base.astro';
-import { apps, appPage, md } from '../../../lib/db';
+import { apps, appPage, md, site } from '../../../lib/db';
 export async function getStaticPaths() {
   return (await apps()).map((a) => ({ params: { app: a.slug }, props: { a } }));
 }
 const { a } = Astro.props;
-const developer = import.meta.env.DEVELOPER_NAME || 'the developer';
-const contact = import.meta.env.CONTACT_EMAIL || '';
+const { developer, contact } = site;
 const custom = (await appPage(a.id, 'privacy'))?.body_md;
 ---
 <Base title={`${a.name} privacy policy`} description={`How ${a.name} by ${developer} handles your data.`}>

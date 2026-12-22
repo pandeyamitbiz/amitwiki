@@ -1,0 +1,8 @@
+---
+// A grid of linked cards: { href, title, text?, tag? }.
+interface Props { items: { href: string; title: string; text?: string; tag?: string }[] }
+const { items } = Astro.props;
+---
+<div class="grid">{items.map((i) => (
+  <a class="card link" href={i.href}>{i.tag && <span class="tag">{i.tag}</span>}<h3>{i.title}</h3>{i.text && <p>{i.text}</p>}</a>
+))}</div>
