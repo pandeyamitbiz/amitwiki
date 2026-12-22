@@ -9,7 +9,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 | `api/` | FastAPI: app endpoints, admin CRUD, publish to CDN, RevenueCat webhook, scheduled refresh | Google Cloud Run, us-east4 |
 | `site/` | Astro wiki site, static HTML, built from published rows | Cloudflare Pages |
 | `admin/` | React + Vite admin CRM | Cloudflare Pages behind Cloudflare Access |
-| `flutter/` | `hub_core` shared package and `app_template` (written, not compiled yet; see flutter/README.md) | each app |
+| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends` and `meeting_time` (analyze and tests pass in CI) | each app |
 
 ## State on 22 Dec 2026
 
@@ -24,7 +24,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   library (MIT). Load it with `python holidays_import.py --years 2027 2028 --database-url <dev branch URL>`.
   Not loaded into Neon yet.
 - **Long weekend planner** at `/tools/long-weekend-planner` (runs in the browser) and the first hero app,
-  `flutter/apps/long_weekends`, using the same planner logic (tested in Python; Dart test written, not run).
+  `flutter/apps/long_weekends`, using the same planner logic (tested in Python and, in CI, in Dart).
 - **Second topic, Time zones:** `db/importers/timezones_import.py` builds 55 city pages (time zone, UTC offset,
   2027 clock changes, time differences) from the IANA database in Python. A **meeting planner** tool at
   `/tools/meeting-planner` and the second hero app, `flutter/apps/meeting_time`.
@@ -69,6 +69,6 @@ cd admin && npm install && npm run dev
 
 ## Next build steps
 
-1. Run `flutter analyze` on `flutter/hub_core` and `flutter/app_template` and fix what it reports.
+1. Run both apps on a phone, with Firebase and AdMob test IDs.
 2. Per-tool interactive islands in `site/src/components/tools/`.
 3. Per-topic sitemaps once there are enough pages.

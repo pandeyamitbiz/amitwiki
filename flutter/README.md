@@ -1,8 +1,8 @@
 # Flutter: hub_core and the app template
 
-`hub_core` is the shared plumbing every app reuses. Written on 22 Dec 2026 and **not compiled yet**
-(no Flutter SDK in the workspace where it was written): run `flutter pub get` and `flutter analyze`
-in `hub_core/` and `app_template/` first, and fix any version mismatches the analyzer reports.
+`hub_core` is the shared plumbing every app reuses. GitHub Actions runs `flutter analyze` and `flutter test`
+on `hub_core`, `app_template` and both apps on every push, and all of them passed on 22 Dec 2026.
+They have not been run on a phone yet.
 
 | Part | What it does |
 | --- | --- |
