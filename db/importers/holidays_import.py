@@ -180,6 +180,22 @@ def to_sql(d: dict) -> list[str]:
         vals = ",".join(f"((select id from datasets where slug={q(ds['slug'])}),{q(k)},{q(v)})" for k, v in ds["rows"].items())
         s.append(f"insert into dataset_rows (dataset_id, row_key, data) values {vals} "
                  "on conflict (dataset_id, row_key) do update set data = excluded.data, updated_at = now()")
+    s.append("insert into apps (slug, name, primary_topic_id, is_hero, status, listing) values ('long-weekends','Long Weekends',"
+             "(select id from topics where slug='public-holidays'), true, 'building', "
+             + q({"en": {"short": "Turn your leave into the longest breaks of the year.",
+                         "full": "Pick your country and how many days of leave you have, and see the longest breaks you can take around public holidays."}})
+             + ") on conflict (slug) do nothing")
+    s.append("insert into tools (slug, name, app_id, config, status) values ('long-weekend-planner','Long weekend planner',"
+             "(select id from apps where slug='long-weekends'), "
+             + q({"island": "long-weekend-planner",
+                  "summary": "Pick a country, a year and your days of leave. See the longest breaks you can take around public holidays.",
+                  "seo_title": "Long weekend planner: the best days to take off work",
+                  "about_md": "The planner runs in your browser, using the same public holiday dates as the country pages. "
+                              "Regional holidays are not included."})
+             + ", 'published') on conflict (slug) do update set config = excluded.config")
+    s.append("insert into tool_sources (tool_id, topic_id) select t.id, tp.id from tools t, topics tp "
+             "where t.slug='long-weekend-planner' and tp.slug='public-holidays' "
+             "and not exists (select 1 from tool_sources x where x.tool_id = t.id and x.topic_id = tp.id)")
     return s
 
 

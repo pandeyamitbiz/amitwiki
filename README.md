@@ -13,16 +13,16 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 
 ## State on 22 Dec 2026
 
-- **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows in `db/seed_dev.sql` for testing.
-- **API:** written and unit-tested here (3 tests pass with `pytest`). Not run against Neon yet, because this
-  workspace's network can't reach Neon's servers directly.
-- **Site:** builds (17 sample pages) from the sample data. With no database set, it still builds the static pages.
+- **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows
+  in `db/seed_dev.sql` plus all four real topics below (142 pages, 165 data tables), for testing.
+- **API:** written and unit-tested here (5 tests pass with `pytest`). Not run against Neon yet: the cloud workspace
+  can reach Neon over HTTPS (which the site build uses) but not on the Postgres port the API needs.
+- **Site:** builds 168 pages from the `dev` branch, with no broken internal links; all four tools were checked in a browser. With no database set, it still builds the static pages.
 - **Admin:** type-checks and builds. Not yet connected to a running API.
 - **Added later on 22 Dec:** CSV import for data tables (admin and API), a static search page with its own index, and `llms.txt` for AI search tools.
 - **First real topic, Public holidays:** `db/importers/holidays_import.py` builds 20 country pages (US, UK, Ireland, Canada,
   Australia, New Zealand and 14 European countries) with 2027 and 2028 holiday tables, from the open-source `holidays`
   library (MIT). Load it with `python holidays_import.py --years 2027 2028 --database-url <dev branch URL>`.
-  Not loaded into Neon yet.
 - **Long weekend planner** at `/tools/long-weekend-planner` (runs in the browser) and the first hero app,
   `flutter/apps/long_weekends`, using the same planner logic (tested in Python and, in CI, in Dart).
 - **Second topic, Time zones:** `db/importers/timezones_import.py` builds 55 city pages (time zone, UTC offset,
@@ -36,7 +36,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   UTC, New York, London and Sydney time, with full moon names, Harvest Moon and Blue Moon rules) from PyEphem.
   A **moon phase calendar** at `/tools/moon-phase-calendar` and the fourth hero app, `flutter/apps/moon_calendar`.
 - **Checks on every push** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
-  `flutter analyze` plus `flutter test` for the Flutter package and both apps. No deploys, no secrets.
+  `flutter analyze` plus `flutter test` for the Flutter package, the app template and all four apps. No deploys, no secrets.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
 
 ## What you set up (your accounts)
@@ -76,6 +76,7 @@ cd admin && npm install && npm run dev
 
 ## Next build steps
 
-1. Run both apps on a phone, with Firebase and AdMob test IDs.
-2. Per-tool interactive islands in `site/src/components/tools/`.
-3. Per-topic sitemaps once there are enough pages.
+1. Run the API against the `dev` branch from a machine that can reach Neon's Postgres port, and connect the admin to it.
+2. Run all four apps on a phone, with Firebase and AdMob test IDs.
+3. Load the four topics into Neon's `main` branch before the first deploy.
+4. Per-topic sitemaps once there are enough pages.
