@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { topics, entitiesByTopic, appsUsingTopic, md } from '../../lib/db';
+export async function getStaticPaths() {
+  const all = await topics();
+  return all.map((t) => ({ params: { topic: t.slug }, props: { topic: t, children: all.filter((c) => c.parent_id === t.id) } }));
+}
+const { topic, children } = Astro.props;
+const items = await entitiesByTopic(topic.id);
+const apps = await appsUsingTopic(topic.id);
+---
+<Base title={topic.seo?.title ?? topic.name} description={topic.seo?.description}
+  jsonld={{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', Astro.site).toString() },
+    { '@type': 'ListItem', position: 2, name: topic.name, item: new URL(`/${topic.slug}`, Astro.site).toString() }] }}>
+  <div class="crumbs"><a href="/">Home</a> / {topic.name}</div>
+  <h1>{topic.name}</h1>
+  <div class="read" set:html={md(topic.intro_md)} />
+  {children.length > 0 && <><h2>Sections</h2><div class="grid">{children.map((c) => <a class="card" href={`/${c.slug}`} style="text-decoration:none"><h3>{c.name}</h3></a>)}</div></>}
+  <AdSlot />
+  <h2>All {topic.name.toLowerCase()} pages</h2>
+  <div class="grid">{items.map((e) => <a class="card" href={`/${topic.slug}/${e.slug}`} style="text-decoration:none"><h3>{e.name}</h3><p>{e.summary}</p></a>)}</div>
+  {apps.length > 0 && <><h2>Apps for this topic</h2><p>{apps.map((a) => <a class="btn outline" href={`/apps/${a.slug}`} style="margin-right:8px">{a.name}</a>)}</p></>}
+</Base>

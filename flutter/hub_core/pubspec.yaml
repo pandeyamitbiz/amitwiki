@@ -1,0 +1,28 @@
+name: hub_core
+description: Shared plumbing for every utility-hub app - content sync, settings, ads, Pro, feedback, analytics, legal links.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  path_provider: ^2.1.5
+  shared_preferences: ^2.3.3
+  uuid: ^4.5.1
+  package_info_plus: ^8.1.1
+  url_launcher: ^6.3.1
+  google_mobile_ads: ^5.2.0
+  purchases_flutter: ^8.2.0
+  firebase_core: ^3.8.0
+  firebase_analytics: ^11.3.5
+  google_fonts: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

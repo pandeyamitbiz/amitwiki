@@ -1,0 +1,16 @@
+name: app_template
+description: Starting point for a new hub app. Copy, rename the package, then build its own function.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hub_core:
+    path: ../hub_core
+
+flutter:
+  uses-material-design: true

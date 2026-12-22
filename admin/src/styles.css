@@ -1,0 +1,31 @@
+/* Light admin. Deep navy main colour, terracotta accent, off-white background, 8-point grid. */
+:root { --navy:#14233c; --navy-2:#2b3b57; --terracotta:#c4572e; --saffron:#e39a2d; --forest:#2f6b4f;
+  --bg:#faf7f2; --surface:#fff; --line:#e6dfd4; --muted:#5d6676; --r:8px; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--navy); font:400 15px/1.5 Inter, sans-serif; }
+h1,h2 { font-family:'Plus Jakarta Sans', sans-serif; margin:0 0 16px; } h1 { font-size:28px; } h2 { font-size:20px; }
+.shell { display:grid; grid-template-columns:232px 1fr; min-height:100vh; }
+.side { background:var(--navy); color:#fff; padding:24px 16px; }
+.side .brand { font:800 18px 'Plus Jakarta Sans', sans-serif; margin:0 8px 24px; }
+.side .group { font-size:11px; text-transform:uppercase; letter-spacing:.08em; opacity:.6; margin:24px 8px 8px; }
+.side a { display:block; color:#fff; text-decoration:none; padding:8px; border-radius:6px; }
+.side a.active, .side a:hover { background:rgba(255,255,255,.1); }
+.main { padding:32px 40px; max-width:1200px; }
+.bar { display:flex; gap:16px; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:24px; }
+table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); }
+th, td { text-align:left; padding:12px 16px; border-bottom:1px solid var(--line); }
+th { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+tr:hover td { background:#fdfbf7; cursor:pointer; }
+.btn { background:var(--navy); color:#fff; border:2px solid var(--navy); border-radius:var(--r); padding:8px 16px; font:600 14px Inter; cursor:pointer; }
+.btn:hover { background:var(--terracotta); border-color:var(--terracotta); }
+.btn.outline { background:transparent; color:var(--navy); }
+label { display:block; font-weight:600; font-size:13px; margin:16px 0 8px; }
+input, textarea, select { width:100%; padding:8px 12px; border:1px solid var(--line); border-radius:6px; font:400 15px Inter; background:#fff; color:var(--navy); }
+textarea { min-height:160px; font-family:ui-monospace, monospace; font-size:13px; }
+.badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:4px; }
+.badge.published, .badge.live { background:color-mix(in srgb, var(--forest) 15%, transparent); color:var(--forest); }
+.badge.draft, .badge.idea, .badge.new { background:color-mix(in srgb, var(--saffron) 22%, transparent); color:var(--navy); }
+.badge.review, .badge.testing, .badge.building { background:color-mix(in srgb, var(--terracotta) 15%, transparent); color:var(--terracotta); }
+.muted { color:var(--muted); } .error { color:var(--terracotta); font-weight:600; }
+.row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }

@@ -1,0 +1,48 @@
+/* Light, content-first reference site. Deep navy + terracotta on off-white. 8-point grid. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+:root {
+  --navy: #14233c; --navy-2: #2b3b57; --terracotta: #c4572e; --saffron: #e39a2d;
+  --forest: #2f6b4f; --bg: #faf7f2; --surface: #ffffff; --line: #e6dfd4; --muted: #5d6676;
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 48px; --s6: 64px;
+  --radius: 8px; --max: 1120px; --read: 720px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--navy); font: 400 17px/1.65 Inter, sans-serif; }
+h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; line-height: 1.2; margin: var(--s4) 0 var(--s2); }
+h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 26px; font-weight: 700; } h3 { font-size: 19px; font-weight: 700; }
+a { color: var(--terracotta); text-underline-offset: 3px; }
+a:hover { color: var(--navy); }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--s3); }
+.read { max-width: var(--read); }
+header.site { border-bottom: 1px solid var(--line); background: var(--surface); }
+header.site .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { font: 800 20px 'Plus Jakarta Sans', sans-serif; color: var(--navy); text-decoration: none; }
+nav a { margin-left: var(--s3); color: var(--navy-2); text-decoration: none; font-weight: 500; }
+nav a:hover { color: var(--terracotta); }
+main { padding: var(--s5) 0 var(--s6); }
+.lede { font-size: 20px; color: var(--navy-2); max-width: var(--read); }
+.crumbs { font-size: 14px; color: var(--muted); margin-bottom: var(--s2); }
+.crumbs a { color: var(--muted); }
+.grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); }
+.card h3 { margin-top: 0; } .card p { margin: 0; color: var(--muted); font-size: 15px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--navy); background: color-mix(in srgb, var(--saffron) 22%, transparent); padding: 2px var(--s1); border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 15px; }
+th, td { text-align: left; padding: 12px var(--s2); border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--navy-2); width: 36%; }
+.facts th { background: color-mix(in srgb, var(--navy) 4%, transparent); }
+.btn { display: inline-block; background: var(--navy); color: #fff; padding: 12px var(--s3); border-radius: var(--radius);
+  font-weight: 600; text-decoration: none; border: 2px solid var(--navy); }
+.btn:hover { background: var(--terracotta); border-color: var(--terracotta); color: #fff; }
+.btn.outline { background: transparent; color: var(--navy); }
+.ad { min-height: 280px; margin: var(--s4) 0; display: flex; align-items: center; justify-content: center;
+  border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: 12px; }
+.meta { font-size: 14px; color: var(--muted); }
+.layout { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .layout { grid-template-columns: minmax(0, var(--read)) 300px; } }
+aside .card { position: sticky; top: var(--s3); }
+footer.site { border-top: 1px solid var(--line); padding: var(--s4) 0; font-size: 14px; color: var(--muted); }
+footer.site a { color: var(--muted); margin-right: var(--s2); }

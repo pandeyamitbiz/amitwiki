@@ -1,0 +1,21 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { apps } from '../../../lib/db';
+export async function getStaticPaths() {
+  return (await apps()).map((a) => ({ params: { app: a.slug }, props: { a } }));
+}
+const { a } = Astro.props;
+const l = a.listing?.en ?? {};
+---
+<Base title={a.name} description={l.short}
+  jsonld={{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: a.name,
+    operatingSystem: 'Android', applicationCategory: 'UtilitiesApplication', url: a.play_url ?? undefined,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }}>
+  <div class="crumbs"><a href="/">Home</a> / <a href="/apps">Apps</a></div>
+  <h1>{a.name}</h1>
+  <p class="lede">{l.short}</p>
+  {a.play_url && <p><a class="btn" href={a.play_url}>Get it on Google Play</a></p>}
+  {l.full && <div class="read"><p>{l.full}</p></div>}
+  {a.topic_slug && <p>Built on our <a href={`/${a.topic_slug}`}>{a.topic_name}</a> pages.</p>}
+  <p class="meta"><a href={`/apps/${a.slug}/privacy`}>Privacy policy</a> · <a href={`/apps/${a.slug}/terms`}>Terms</a></p>
+</Base>

@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+import { pages } from '../../lib/db';
+const guides = await pages('guide');
+---
+<Base title="Guides" description="In-depth guides that bring the facts and data together.">
+  <h1>Guides</h1>
+  <div class="grid">{guides.map((g) => <a class="card" href={`/guides/${g.slug}`} style="text-decoration:none"><h3>{g.title}</h3><p>{g.seo?.description ?? ''}</p></a>)}</div>
+</Base>

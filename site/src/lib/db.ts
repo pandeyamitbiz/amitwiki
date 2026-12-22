@@ -1,0 +1,60 @@
+// Build-time data access. Reads only published rows. With no connection string
+// (local first run) every query returns an empty list so the site still builds.
+import { neon } from '@neondatabase/serverless';
+import { marked } from 'marked';
+
+const url = import.meta.env.DATABASE_URL_READONLY;
+const sql = url ? neon(url) : null;
+
+async function q<T = any>(strings: TemplateStringsArray, ...values: any[]): Promise<T[]> {
+  if (!sql) return [];
+  return (await sql(strings, ...values)) as T[];
+}
+
+export const md = (s?: string | null) => (s ? (marked.parse(s) as string) : '');
+
+export const topics = () => q`
+  select id, parent_id, slug, name, intro_md, seo from topics order by sort_order, name`;
+
+export const entitiesByTopic = (topicId: string) => q`
+  select e.slug, e.name, e.summary from entities e
+  where e.topic_id = ${topicId} and e.status = 'published' and e.locale = 'en' order by e.name`;
+
+export const allEntities = () => q`
+  select e.*, t.slug as topic_slug, t.name as topic_name, et.name as type_name, et.fields_schema
+  from entities e join topics t on t.id = e.topic_id join entity_types et on et.id = e.type_id
+  where e.status = 'published' and e.locale = 'en'`;
+
+export const related = (id: string) => q`
+  select l.relation, e.slug, e.name, t.slug as topic_slug from entity_links l
+  join entities e on e.id = l.to_id join topics t on t.id = e.topic_id
+  where l.from_id = ${id} and e.status = 'published' order by l.sort_order, e.name`;
+
+export const datasetsFor = (entityId: string) => q`
+  select d.id, d.slug, d.name, d.columns, d.source_url, d.licence, d.refreshed_at,
+    (select coalesce(json_agg(r.data order by r.row_key), '[]') from (
+       select * from dataset_rows where dataset_id = d.id order by row_key limit 200) r) as rows
+  from datasets d where d.entity_id = ${entityId}`;
+
+export const appsUsingTopic = (topicId: string) => q`
+  select slug, name from apps where primary_topic_id = ${topicId} and status = 'live'`;
+
+export const pages = (kind: string) => q`
+  select * from pages where kind = ${kind} and status = 'published' and locale = 'en' and app_id is null`;
+
+export const apps = () => q`
+  select a.*, t.slug as topic_slug, t.name as topic_name from apps a
+  left join topics t on t.id = a.primary_topic_id where a.status in ('testing','live')`;
+
+export const tools = () => q`
+  select t.*, a.slug as app_slug, a.name as app_name, a.play_url from tools t
+  left join apps a on a.id = t.app_id where t.status = 'published'`;
+
+export const site = {
+  name: import.meta.env.SITE_NAME || 'Your Hub',
+  adsense: import.meta.env.ADSENSE_CLIENT || '',
+  ga4: import.meta.env.GA4_ID || '',
+};
+
+export const appPage = async (appId: string, slug: string) => (await q`
+  select * from pages where app_id = ${appId} and slug = ${slug} and status = 'published' limit 1`)[0];

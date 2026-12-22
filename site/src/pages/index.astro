@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { topics, pages, site } from '../lib/db';
+const all = await topics();
+const roots = all.filter((t) => !t.parent_id);
+const guides = (await pages('guide')).slice(0, 6);
+---
+<Base title={site.name} description={`${site.name}: clear facts, data and free tools, kept up to date.`}
+  jsonld={{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: Astro.site?.toString() }}>
+  <h1>{site.name}</h1>
+  <p class="lede">Clear facts, live data and free tools, kept up to date and checked against their sources.</p>
+  <h2>Topics</h2>
+  {roots.length === 0 && <p class="meta">Topics appear here once they are published from the admin.</p>}
+  <div class="grid">
+    {roots.map((t) => <a class="card" href={`/${t.slug}`} style="text-decoration:none"><h3>{t.name}</h3><p>{t.seo?.description ?? ''}</p></a>)}
+  </div>
+  {guides.length > 0 && <>
+    <h2>Latest guides</h2>
+    <div class="grid">{guides.map((g) => <a class="card" href={`/guides/${g.slug}`} style="text-decoration:none"><span class="tag">Guide</span><h3>{g.title}</h3></a>)}</div>
+  </>}
+</Base>

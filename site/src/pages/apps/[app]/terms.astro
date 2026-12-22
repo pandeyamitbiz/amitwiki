@@ -1,0 +1,16 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { apps } from '../../../lib/db';
+export async function getStaticPaths() {
+  return (await apps()).map((a) => ({ params: { app: a.slug }, props: { a } }));
+}
+const { a } = Astro.props;
+const developer = import.meta.env.DEVELOPER_NAME || 'the developer';
+---
+<Base title={`${a.name} terms of use`}>
+  <article class="read">
+    <h1>{a.name} terms of use</h1>
+    <p class="meta">App: {a.name} ({a.package_name}). Developer: {developer}.</p>
+    <p>Write these terms in the admin before the app goes live. This page is a placeholder.</p>
+  </article>
+</Base>

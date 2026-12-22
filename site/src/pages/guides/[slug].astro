@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { pages, md } from '../../lib/db';
+export async function getStaticPaths() {
+  return (await pages('guide')).map((g) => ({ params: { slug: g.slug }, props: { g } }));
+}
+const { g } = Astro.props;
+---
+<Base title={g.seo?.title ?? g.title} description={g.seo?.description}
+  jsonld={{ '@context': 'https://schema.org', '@type': 'Article', headline: g.title, dateModified: new Date(g.updated_at).toISOString() }}>
+  <div class="crumbs"><a href="/">Home</a> / <a href="/guides">Guides</a></div>
+  <article class="read"><h1>{g.title}</h1><AdSlot /><div set:html={md(g.body_md)} /></article>
+</Base>

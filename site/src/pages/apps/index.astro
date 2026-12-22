@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+import { apps } from '../../lib/db';
+const list = await apps();
+---
+<Base title="Apps" description="Small, focused Android apps built on our data.">
+  <h1>Apps</h1>
+  <div class="grid">{list.map((a) => <a class="card" href={`/apps/${a.slug}`} style="text-decoration:none"><h3>{a.name}</h3><p>{a.listing?.en?.short ?? ''}</p></a>)}</div>
+</Base>

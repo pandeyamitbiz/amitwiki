@@ -1,0 +1,63 @@
+# Utility apps hub
+
+A wiki-first content site with about 100 small utility apps on top. The full plan, with costs,
+policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastructure plan".
+
+| Folder | What it is | Runs on |
+| --- | --- | --- |
+| `db/` | Postgres schema (3 migrations) and dev sample data | Neon project `utility-apps-hub` (aws-us-east-1) |
+| `api/` | FastAPI: app endpoints, admin CRUD, publish to CDN, RevenueCat webhook, scheduled refresh | Google Cloud Run, us-east4 |
+| `site/` | Astro wiki site, static HTML, built from published rows | Cloudflare Pages |
+| `admin/` | React + Vite admin CRM | Cloudflare Pages behind Cloudflare Access |
+| `flutter/` | `hub_core` shared package and `app_template` (written, not compiled yet; see flutter/README.md) | each app |
+
+## State on 22 Dec 2026
+
+- **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows in `db/seed_dev.sql` for testing.
+- **API:** written and unit-tested here (3 tests pass with `pytest`). Not run against Neon yet, because this
+  workspace's network can't reach Neon's servers directly.
+- **Site:** builds (17 sample pages) from the sample data. With no database set, it still builds the static pages.
+- **Admin:** type-checks and builds. Not yet connected to a running API.
+- Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
+
+## What you set up (your accounts)
+
+1. **Domain:** buy one .com and add it to Cloudflare (free plan).
+2. **GitHub:** a private repo with these four folders.
+3. **Neon:** in the console, open `utility-apps-hub`, press Connect, copy the **pooled** connection string (for the API)
+   and make a read-only role for the site build.
+4. **Cloudflare:** an R2 bucket `hub-cdn` on `cdn.yourdomain`, two Pages projects (`site/`, `admin/`), and an Access
+   application on `admin.` and `api.yourdomain/admin/*` that allows only your email.
+5. **Google Cloud:** a project with billing on (the free tier still needs a card), deploy `api/` to Cloud Run in
+   us-east4 with the secrets from `api/.env.example`, and Cloud Scheduler for live datasets.
+6. **AdSense / AdMob / Firebase / RevenueCat:** when the first pages and the first hero app are ready.
+
+## Run locally
+
+```
+# API
+cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+cp .env.example .env   # paste the dev branch's pooled connection string
+uvicorn app.main:app --reload --port 8080   # docs at http://localhost:8080/docs
+
+# Site
+cd site && npm install && DATABASE_URL_READONLY=... npm run build
+
+# Admin (uses the local API through the Vite proxy)
+cd admin && npm install && npm run dev
+```
+
+## Rules the code relies on
+
+- Topic slugs must not be `guides`, `tools`, `apps`, `about`, `contact`, `privacy` or `terms` (those are site routes).
+- Only rows with `status = 'published'` reach the site or the apps.
+- Pro is granted only by the RevenueCat webhook, never by the app.
+- Each app gets its own privacy page at `/apps/<slug>/privacy` naming the app and the developer (set `DEVELOPER_NAME`).
+- Set `ASTRO_TELEMETRY_DISABLED=1` in the site build.
+
+## Next build steps
+
+1. Run `flutter analyze` on `flutter/hub_core` and `flutter/app_template` and fix what it reports.
+2. CSV import for dataset rows in the admin and API.
+3. Per-tool interactive islands in `site/src/components/tools/`.
+4. `llms.txt` and per-topic sitemaps once there are enough pages.

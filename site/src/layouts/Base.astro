@@ -1,0 +1,39 @@
+---
+import '../styles/global.css';
+import { site } from '../lib/db';
+interface Props { title: string; description?: string; jsonld?: object | object[]; noindex?: boolean }
+const { title, description = '', jsonld, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  {description && <meta name="description" content={description} />}
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta property="og:title" content={fullTitle} />
+  {description && <meta property="og:description" content={description} />}
+  <meta property="og:url" content={canonical} />
+  <meta property="og:type" content="website" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  {site.adsense && <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsense}`} crossorigin="anonymous"></script>}
+  {site.ga4 && <script async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`}></script>}
+  {site.ga4 && <script is:inline define:vars={{ id: site.ga4 }}>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',id);</script>}
+</head>
+<body>
+  <header class="site"><div class="wrap">
+    <a class="brand" href="/">{site.name}</a>
+    <nav><a href="/guides">Guides</a><a href="/tools">Tools</a><a href="/apps">Apps</a></nav>
+  </div></header>
+  <main><div class="wrap"><slot /></div></main>
+  <footer class="site"><div class="wrap">
+    <a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+    <p>© {new Date().getFullYear()} {site.name}</p>
+  </div></footer>
+</body>
+</html>

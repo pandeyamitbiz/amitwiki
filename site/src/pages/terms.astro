@@ -1,0 +1,13 @@
+---
+// Site-wide page, written in the admin as pages (kind static or legal, slug "terms").
+import Base from '../layouts/Base.astro';
+import { pages, md } from '../lib/db';
+const rows = [...(await pages('static')), ...(await pages('legal'))];
+const page = rows.find((r) => r.slug === 'terms');
+const title = page?.title ?? 'Terms';
+---
+<Base title={title} description={page?.seo?.description}>
+  <article class="read"><h1>{title}</h1>
+    {page ? <div set:html={md(page.body_md)} /> : <p class="meta">Write this page in the admin before applying for AdSense.</p>}
+  </article>
+</Base>

@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { allEntities, related, datasetsFor, appsUsingTopic, md } from '../../lib/db';
+export async function getStaticPaths() {
+  return (await allEntities()).map((e) => ({ params: { topic: e.topic_slug, entity: e.slug }, props: { e } }));
+}
+const { e } = Astro.props;
+const links = await related(e.id);
+const data = await datasetsFor(e.id);
+const apps = await appsUsingTopic(e.topic_id);
+// Facts table follows the entity type's field list, so labels stay consistent across pages.
+const fields: Record<string, any> = e.fields_schema?.properties ?? {};
+const facts = Object.entries(e.facts ?? {}).map(([k, v]) => [fields[k]?.title ?? k, v]);
+const updated = new Date(e.updated_at).toISOString().slice(0, 10);
+---
+<Base title={e.seo?.title ?? e.name} description={e.seo?.description ?? e.summary}
+  jsonld={[
+    { '@context': 'https://schema.org', '@type': 'Article', headline: e.name, dateModified: updated, description: e.summary },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: e.topic_name, item: new URL(`/${e.topic_slug}`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: e.name }] }]}>
+  <div class="crumbs"><a href="/">Home</a> / <a href={`/${e.topic_slug}`}>{e.topic_name}</a> / {e.name}</div>
+  <div class="layout">
+    <article>
+      <span class="tag">{e.type_name}</span>
+      <h1>{e.name}</h1>
+      {e.summary && <p class="lede">{e.summary}</p>}
+      <p class="meta">Last updated {updated}</p>
+      {facts.length > 0 && <table class="facts"><tbody>{facts.map(([k, v]) => <tr><th>{k}</th><td>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</td></tr>)}</tbody></table>}
+      <AdSlot />
+      <div set:html={md(e.body_md)} />
+      {data.map((d) => <section>
+        <h2>{d.name}</h2>
+        <table><thead><tr>{(d.columns ?? []).map((c: string) => <th>{c}</th>)}</tr></thead>
+          <tbody>{(d.rows ?? []).map((r: any) => <tr>{(d.columns ?? []).map((c: string) => <td>{r[c]}</td>)}</tr>)}</tbody></table>
+        <p class="meta">{d.source_url && <>Source: <a href={d.source_url} rel="nofollow">{new URL(d.source_url).hostname}</a>. </>}{d.licence && <>Licence: {d.licence}.</>}</p>
+      </section>)}
+      {(e.sources ?? []).length > 0 && <><h2>Sources</h2><ul>{e.sources.map((s: any) => <li><a href={s.url} rel="nofollow">{s.title ?? s.url}</a></li>)}</ul></>}
+    </article>
+    <aside>
+      {links.length > 0 && <div class="card"><h3>Related</h3><ul>{links.map((l) => <li><a href={`/${l.topic_slug}/${l.slug}`}>{l.name}</a></li>)}</ul></div>}
+      {apps.map((a) => <div class="card" style="margin-top:16px"><h3>{a.name}</h3><p>Use this on your phone, offline.</p><p style="margin-top:16px"><a class="btn" href={`/apps/${a.slug}`}>Get the app</a></p></div>)}
+    </aside>
+  </div>
+</Base>
