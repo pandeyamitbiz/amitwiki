@@ -58,3 +58,11 @@ export const site = {
 
 export const appPage = async (appId: string, slug: string) => (await q`
   select * from pages where app_id = ${appId} and slug = ${slug} and status = 'published' limit 1`)[0];
+
+// Holiday dates per country and year, for the long weekend planner (dates only, small).
+export const holidayData = () => q`
+  select d.slug, e.name as country, e.facts->>'country_code' as cc,
+    (select json_agg(json_build_object('d', r.row_key, 'n', r.data->>'holiday') order by r.row_key)
+       from dataset_rows r where r.dataset_id = d.id) as days
+  from datasets d join entities e on e.id = d.entity_id
+  where d.slug like 'holidays-%' and e.status = 'published' order by e.name, d.slug`;

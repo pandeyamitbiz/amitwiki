@@ -19,6 +19,12 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 - **Site:** builds (17 sample pages) from the sample data. With no database set, it still builds the static pages.
 - **Admin:** type-checks and builds. Not yet connected to a running API.
 - **Added later on 22 Dec:** CSV import for data tables (admin and API), a static search page with its own index, and `llms.txt` for AI search tools.
+- **First real topic, Public holidays:** `db/importers/holidays_import.py` builds 20 country pages (US, UK, Ireland, Canada,
+  Australia, New Zealand and 14 European countries) with 2027 and 2028 holiday tables, from the open-source `holidays`
+  library (MIT). Load it with `python holidays_import.py --years 2027 2028 --database-url <dev branch URL>`.
+  Not loaded into Neon yet.
+- **Long weekend planner** at `/tools/long-weekend-planner` (runs in the browser) and the first hero app,
+  `flutter/apps/long_weekends`, using the same planner logic (tested in Python; Dart test written, not run).
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
 
 ## What you set up (your accounts)

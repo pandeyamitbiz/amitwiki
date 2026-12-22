@@ -1,0 +1,69 @@
+---
+// Runs in the browser with the holiday dates baked into the page: no API call.
+// Same logic as db/importers/holidays_import.py best_breaks() and the Flutter app.
+import { holidayData } from '../../lib/db';
+const rows = await holidayData();
+const data: Record<string, { name: string; years: Record<string, [string, string][]> }> = {};
+for (const r of rows) {
+  const year = r.slug.split('-').pop();
+  data[r.cc] ??= { name: r.country.replace(/ public holidays$/, ''), years: {} };
+  data[r.cc].years[year] = (r.days ?? []).map((x: any) => [x.d, x.n]);
+}
+const countries = Object.entries(data).sort((a, b) => a[1].name.localeCompare(b[1].name));
+const years = [...new Set(rows.map((r) => r.slug.split('-').pop()))].sort();
+---
+<div class="card planner">
+  <div class="planner-form">
+    <label>Country<select id="lw-country">{countries.map(([cc, c]) => <option value={cc} selected={cc === 'US'}>{c.name}</option>)}</select></label>
+    <label>Year<select id="lw-year">{years.map((y) => <option>{y}</option>)}</select></label>
+    <label>Days of leave<select id="lw-leave">{[1, 2, 3, 4, 5, 8, 10].map((n) => <option selected={n === 4}>{n}</option>)}</select></label>
+  </div>
+  <div id="lw-results"></div>
+</div>
+<script is:inline define:vars={{ data }}>
+  const $ = (id) => document.getElementById(id);
+  const DAY = 864e5;
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  const fmt = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  function breaks(year, hol, leave, top = 5) {
+    const start = Date.UTC(year, 0, 1), end = Date.UTC(year, 11, 31);
+    const days = []; for (let t = start; t <= end; t += DAY) days.push(t);
+    const off = (t) => { const w = new Date(t).getUTCDay(); return w === 0 || w === 6 || hol.has(iso(t)); };
+    const cands = [];
+    days.forEach((s, i) => {
+      if (i > 0 && off(days[i - 1])) return;
+      let used = 0, j = i; const taken = [];
+      while (j < days.length) { if (!off(days[j])) { if (used === leave) break; used++; taken.push(iso(days[j])); } j++; }
+      const len = j - i, hasHol = days.slice(i, j).some((t) => hol.has(iso(t)));
+      if (len >= 3 && used > 0 && hasHol) cands.push({ start: iso(days[i]), end: iso(days[j - 1]), days: len, leave: used, taken });
+    });
+    cands.sort((a, b) => b.days - a.days || a.leave - b.leave || a.start.localeCompare(b.start));
+    const chosen = [];
+    for (const c of cands) { if (chosen.every((x) => c.end < x.start || c.start > x.end)) chosen.push(c); if (chosen.length === top) break; }
+    return chosen;
+  }
+  function render() {
+    const cc = $('lw-country').value, year = +$('lw-year').value, leave = +$('lw-leave').value;
+    const list = data[cc]?.years[year] ?? [];
+    const names = new Map(list);
+    const res = breaks(year, new Set(names.keys()), leave);
+    $('lw-results').innerHTML = res.length === 0 ? '<p class="meta">No breaks found for this choice.</p>' : res.map((r, k) => `
+      <div class="lw-row">
+        <div class="lw-big">${r.days}<span>days off</span></div>
+        <div><h3>${fmt(r.start)} to ${fmt(r.end)}</h3>
+          <p>Book ${r.leave} day${r.leave > 1 ? 's' : ''} off: ${r.taken.map(fmt).join(', ')}.</p>
+          <p class="meta">Includes ${[...names].filter(([d]) => d >= r.start && d <= r.end).map(([, n]) => n).join(', ')}.</p></div>
+      </div>`).join('');
+  }
+  ['lw-country', 'lw-year', 'lw-leave'].forEach((id) => $(id).addEventListener('change', render));
+  render();
+</script>
+<style is:global>
+  .planner-form { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+  .planner-form label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; font-size: 14px; }
+  .planner-form select { padding: 12px 16px; border: 2px solid var(--navy); border-radius: 8px; font: 500 16px Inter, sans-serif; background: #fff; color: var(--navy); min-width: 180px; }
+  #lw-results .lw-row { display: grid; grid-template-columns: 104px 1fr; gap: 24px; padding: 16px 0; border-top: 1px solid var(--line); }
+  #lw-results h3 { margin: 0 0 8px; } #lw-results p { margin: 0 0 4px; }
+  .lw-big { font: 800 40px/1 'Plus Jakarta Sans', sans-serif; color: var(--terracotta); }
+  .lw-big span { display: block; font: 600 12px Inter, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 8px; }
+</style>

@@ -51,7 +51,8 @@ async def build_app_bundle(conn, app_slug: str) -> tuple[dict[str, bytes], int, 
     for locale, items in by_locale.items():
         files[f"content/{locale}.json"] = _dump({"entities": items})
     for d in await conn.fetch("select id, slug, columns, source_url, licence, refreshed_at "
-                              "from datasets where id = any($1::uuid[])", dataset_ids):
+                              "from datasets where id = any($1::uuid[]) "
+                              "or topic_id = any($2::uuid[])", dataset_ids, topic_ids):
         rows = await conn.fetch("select row_key, data from dataset_rows where dataset_id = $1 "
                                 "order by row_key", d["id"])
         files[f"datasets/{d['slug']}.json"] = _dump({
