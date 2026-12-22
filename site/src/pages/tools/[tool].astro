@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { tools, md } from '../../lib/db';
 import LongWeekendPlanner from '../../components/tools/LongWeekendPlanner.astro';
+import MeetingPlanner from '../../components/tools/MeetingPlanner.astro';
 export async function getStaticPaths() {
   return (await tools()).map((t) => ({ params: { tool: t.slug }, props: { t } }));
 }
@@ -13,7 +14,7 @@ const { t } = Astro.props;
   <div class="crumbs"><a href="/">Home</a> / <a href="/tools">Tools</a></div>
   <h1>{t.name}</h1>
   <p class="lede">{t.config?.summary}</p>
-  {t.config?.island === 'long-weekend-planner' ? <LongWeekendPlanner /> : <div class="card"><p>The tool loads here.</p></div>}
+  {t.config?.island === 'long-weekend-planner' ? <LongWeekendPlanner /> : t.config?.island === 'meeting-planner' ? <MeetingPlanner /> : <div class="card"><p>The tool loads here.</p></div>}
   <AdSlot />
   <div class="read" set:html={md(t.config?.about_md)} />
   {t.app_slug && <p><a class="btn" href={`/apps/${t.app_slug}`}>Get {t.app_name} for Android</a></p>}

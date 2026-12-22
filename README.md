@@ -25,6 +25,11 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   Not loaded into Neon yet.
 - **Long weekend planner** at `/tools/long-weekend-planner` (runs in the browser) and the first hero app,
   `flutter/apps/long_weekends`, using the same planner logic (tested in Python; Dart test written, not run).
+- **Second topic, Time zones:** `db/importers/timezones_import.py` builds 55 city pages (time zone, UTC offset,
+  2027 clock changes, time differences) from the IANA database in Python. A **meeting planner** tool at
+  `/tools/meeting-planner` and the second hero app, `flutter/apps/meeting_time`.
+- **Checks on every push** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
+  `flutter analyze` plus `flutter test` for the Flutter package and both apps. No deploys, no secrets.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
 
 ## What you set up (your accounts)

@@ -66,3 +66,8 @@ export const holidayData = () => q`
        from dataset_rows r where r.dataset_id = d.id) as days
   from datasets d join entities e on e.id = d.entity_id
   where d.slug like 'holidays-%' and e.status = 'published' order by e.name, d.slug`;
+
+// City list for the meeting planner (city, country, IANA zone).
+export const tzCities = () => q`
+  select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
+  where d.slug = 'tz-cities' order by r.data->>'city'`;

@@ -1,0 +1,56 @@
+# Checks every push: tests and builds only. Nothing is deployed and no secrets are needed.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r api/requirements.txt
+      - run: cd api && pytest -q
+
+  importers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install holidays pytest
+      - run: cd db/importers && pytest -q
+      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cd site && npm install && npm run build
+        env: { ASTRO_TELEMETRY_DISABLED: "1" }
+
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cd admin && npm install && npm run build
+
+  flutter:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [flutter/hub_core, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: cd ${{ matrix.dir }} && flutter pub get && flutter analyze --no-fatal-infos
+      - run: cd ${{ matrix.dir }} && if [ -d test ]; then flutter test; fi

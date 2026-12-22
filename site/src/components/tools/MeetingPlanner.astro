@@ -1,0 +1,64 @@
+---
+// Runs in the browser with its built-in time zone database (Intl), so daylight
+// saving is right for whatever date is picked. Only the city list comes from the hub.
+import { tzCities } from '../../lib/db';
+const cities = (await tzCities()).map((r: any) => r.data ?? r);
+const picks = ['new-york', 'london', 'berlin', ''];
+---
+<div class="card mp">
+  <div class="mp-form">
+    {picks.map((p, i) => (
+      <label>City {i + 1}
+        <select class="mp-city">
+          {i > 1 && <option value="">None</option>}
+          {cities.map((c: any) => <option value={c.zone + '|' + c.city} selected={c.slug === p}>{c.city}, {c.country}</option>)}
+        </select>
+      </label>
+    ))}
+    <label>Date<input id="mp-date" type="date" /></label>
+  </div>
+  <p id="mp-summary" class="mp-summary"></p>
+  <div class="mp-scroll"><table id="mp-grid"></table></div>
+</div>
+<script is:inline>
+  const sel = [...document.querySelectorAll('.mp-city')], dateIn = document.getElementById('mp-date');
+  dateIn.value = new Date().toISOString().slice(0, 10);
+  const parts = (zone, t) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' })
+    .formatToParts(t).map((p) => [p.type, p.value]));
+  const offsetMin = (zone, t) => { const p = parts(zone, t); return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - t) / 6e4; };
+  function render() {
+    const chosen = sel.map((s) => s.value).filter(Boolean).map((v) => { const [zone, city] = v.split('|'); return { zone, city }; });
+    if (!chosen.length) return;
+    const [y, m, d] = dateIn.value.split('-').map(Number);
+    const noon = Date.UTC(y, m - 1, d, 12);
+    const start = Date.UTC(y, m - 1, d) - offsetMin(chosen[0].zone, noon) * 6e4; // midnight in city 1
+    let html = '<thead><tr>' + chosen.map((c) => `<th>${c.city}</th>`).join('') + '</tr></thead><tbody>';
+    const good = [];
+    for (let h = 0; h < 24; h++) {
+      const t = start + h * 36e5;
+      const cells = chosen.map((c) => { const p = parts(c.zone, t); const hr = +p.hour % 24;
+        return { work: hr >= 9 && hr < 17 && p.weekday !== 'Sat' && p.weekday !== 'Sun', txt: `${p.hour}:${p.minute}`, day: `${p.weekday} ${+p.day}` }; });
+      const all = cells.every((c) => c.work);
+      if (all) good.push(cells[0].txt);
+      html += `<tr class="${all ? 'all' : ''}">` + cells.map((c) => `<td class="${c.work ? 'work' : ''}">${c.txt}<span>${c.day}</span></td>`).join('') + '</tr>';
+    }
+    document.getElementById('mp-grid').innerHTML = html + '</tbody>';
+    document.getElementById('mp-summary').textContent = good.length
+      ? `${good.length} hour${good.length > 1 ? 's' : ''} work for everyone, starting at ${good[0]} in ${chosen[0].city}.`
+      : 'No hour falls between 9:00 and 17:00 on a weekday in every city. Shaded cells show each city\'s working hours.';
+  }
+  [...sel, dateIn].forEach((el) => el.addEventListener('change', render));
+  render();
+</script>
+<style is:global>
+  .mp-form { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+  .mp-form label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; font-size: 14px; }
+  .mp-form select, .mp-form input { padding: 12px 16px; border: 2px solid var(--navy); border-radius: 8px; font: 500 16px Inter, sans-serif; background: #fff; color: var(--navy); min-width: 180px; }
+  .mp-summary { font: 600 18px 'Plus Jakarta Sans', sans-serif; margin: 8px 0 16px; }
+  .mp-scroll { overflow-x: auto; }
+  #mp-grid td, #mp-grid th { width: 25%; text-align: center; padding: 8px; }
+  #mp-grid td span { display: block; font-size: 11px; color: var(--muted); }
+  #mp-grid td.work { background: color-mix(in srgb, var(--forest) 12%, transparent); }
+  #mp-grid tr.all td { background: color-mix(in srgb, var(--forest) 28%, transparent); font-weight: 700; }
+</style>
