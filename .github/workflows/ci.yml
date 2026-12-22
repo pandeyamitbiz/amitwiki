@@ -21,9 +21,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install holidays pytest
+      - run: pip install holidays geonamescache pytest
       - run: cd db/importers && pytest -q
-      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json
+      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json && python sun_import.py --year 2027 --json /tmp/s.json
 
   site:
     runs-on: ubuntu-latest
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [flutter/hub_core, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time]
+        dir: [flutter/hub_core, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time, flutter/apps/golden_hour]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

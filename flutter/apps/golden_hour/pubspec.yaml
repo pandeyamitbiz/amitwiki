@@ -1,0 +1,22 @@
+name: golden_hour
+description: Golden Hour - golden hour, blue hour, sunrise and sunset wherever you shoot. Third hero app on the hub.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hub_core:
+    path: ../../hub_core
+  timezone: ^0.10.0
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,65 @@
+---
+// Works in the browser: standard solar formulas (same maths as db/importers/sun_calc.py
+// and the Golden Hour app), shown in the city's own time zone. Only the city list comes from the hub.
+import { sunCities } from '../../lib/db';
+const cities = (await sunCities()).map((r: any) => r.data ?? r);
+---
+<div class="card gh">
+  <div class="mp-form">
+    <label>City<select id="gh-city">{cities.map((c: any) => <option value={`${c.lat}|${c.lon}|${c.zone}`} selected={c.slug === 'london'}>{c.city}</option>)}</select></label>
+    <label>Date<input id="gh-date" type="date" /></label>
+  </div>
+  <div id="gh-out" class="gh-grid"></div>
+  <p class="meta" id="gh-note"></p>
+</div>
+<script is:inline>
+  const RAD = Math.PI / 180, DAY = 864e5, J1970 = 2440588, J2000 = 2451545, E = RAD * 23.4397, J0 = 0.0009;
+  const ANG = { sunrise: -0.833, golden_end: 6, golden_low: -4, blue_low: -6 };
+  function sunTimes(noonUtcMs, lat, lon) {
+    const lw = RAD * -lon, phi = RAD * lat, d = noonUtcMs / DAY - 0.5 + J1970 - J2000;
+    const n = Math.round(d - J0 - lw / (2 * Math.PI)), ds = J0 + lw / (2 * Math.PI) + n;
+    const M = RAD * (357.5291 + 0.98560028 * ds);
+    const L = M + RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + RAD * 102.9372 + Math.PI;
+    const dec = Math.asin(Math.sin(E) * Math.sin(L));
+    const jNoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    const fromJ = (j) => (j + 0.5 - J1970) * DAY;
+    const out = { noon: fromJ(jNoon) };
+    for (const [k, a] of Object.entries(ANG)) {
+      const x = (Math.sin(a * RAD) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+      if (x < -1 || x > 1) { out[k + '_rise'] = out[k + '_set'] = null; continue; }
+      const jSet = J2000 + J0 + (Math.acos(x) + lw) / (2 * Math.PI) + n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+      out[k + '_set'] = fromJ(jSet); out[k + '_rise'] = fromJ(jNoon - (jSet - jNoon));
+    }
+    return out;
+  }
+  const $ = (id) => document.getElementById(id);
+  $('gh-date').value = new Date().toISOString().slice(0, 10);
+  function render() {
+    const [lat, lon, zone] = $('gh-city').value.split('|');
+    const [y, m, d] = $('gh-date').value.split('-').map(Number);
+    // local noon of that date in the city, as a UTC instant
+    const guess = Date.UTC(y, m - 1, d, 12);
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess).map((x) => [x.type, x.value]));
+    const off = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess;
+    const t = sunTimes(guess - off, +lat, +lon);
+    const f = (ms) => ms == null ? 'none' : new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
+    const span = (a, b) => (a == null || b == null) ? 'none' : `${f(a)} to ${f(b)}`;
+    const len = (t.sunrise_rise && t.sunrise_set) ? Math.round((t.sunrise_set - t.sunrise_rise) / 6e4) : null;
+    const tiles = [
+      ['Sunrise', f(t.sunrise_rise)], ['Sunset', f(t.sunrise_set)],
+      ['Morning golden hour', span(t.golden_low_rise, t.golden_end_rise)], ['Evening golden hour', span(t.golden_end_set, t.golden_low_set)],
+      ['Morning blue hour', span(t.blue_low_rise, t.golden_low_rise)], ['Evening blue hour', span(t.golden_low_set, t.blue_low_set)],
+      ['Day length', len == null ? 'none' : `${Math.floor(len / 60)} h ${String(len % 60).padStart(2, '0')} min`], ['Solar noon', f(t.noon)],
+    ];
+    $('gh-out').innerHTML = tiles.map(([k, v]) => `<div class="gh-tile"><span>${k}</span><strong>${v}</strong></div>`).join('');
+    $('gh-note').textContent = `Times are local to the city (${zone}). "none" means the sun does not reach that height on this date.`;
+  }
+  ['gh-city', 'gh-date'].forEach((id) => $(id).addEventListener('change', render));
+  render();
+</script>
+<style is:global>
+  .gh-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 8px 0 16px; }
+  .gh-tile { border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .gh-tile span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .gh-tile strong { font: 700 22px 'Plus Jakarta Sans', sans-serif; color: var(--navy); }
+</style>

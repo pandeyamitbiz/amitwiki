@@ -9,7 +9,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 | `api/` | FastAPI: app endpoints, admin CRUD, publish to CDN, RevenueCat webhook, scheduled refresh | Google Cloud Run, us-east4 |
 | `site/` | Astro wiki site, static HTML, built from published rows | Cloudflare Pages |
 | `admin/` | React + Vite admin CRM | Cloudflare Pages behind Cloudflare Access |
-| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends` and `meeting_time` (analyze and tests pass in CI) | each app |
+| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends`, `meeting_time` and `golden_hour` (analyze and tests run in CI) | each app |
 
 ## State on 22 Dec 2026
 
@@ -28,6 +28,10 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 - **Second topic, Time zones:** `db/importers/timezones_import.py` builds 55 city pages (time zone, UTC offset,
   2027 clock changes, time differences) from the IANA database in Python. A **meeting planner** tool at
   `/tools/meeting-planner` and the second hero app, `flutter/apps/meeting_time`.
+- **Third topic, Sunrise and sunset:** `db/importers/sun_import.py` builds 55 city pages (sunrise, sunset, day length
+  and golden hour on the 1st and 15th of each month, longest and shortest day) from `sun_calc.py` and GeoNames
+  coordinates. A **golden hour calculator** at `/tools/golden-hour-calculator` and the third hero app,
+  `flutter/apps/golden_hour`. Python, JavaScript and Dart use the same solar formulas and agree to the minute.
 - **Checks on every push** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
   `flutter analyze` plus `flutter test` for the Flutter package and both apps. No deploys, no secrets.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.

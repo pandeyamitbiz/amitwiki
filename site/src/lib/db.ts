@@ -71,3 +71,8 @@ export const holidayData = () => q`
 export const tzCities = () => q`
   select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
   where d.slug = 'tz-cities' order by r.data->>'city'`;
+
+// Cities with coordinates for the golden hour calculator.
+export const sunCities = () => q`
+  select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
+  where d.slug = 'sun-cities' order by r.data->>'city'`;
