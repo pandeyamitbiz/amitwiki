@@ -1,0 +1,98 @@
+---
+// Runs in the browser with the holiday dates baked into the page: no API call.
+// Same logic as db/importers/workdays_import.py and the Work Days app.
+import { workdayHolidays } from '../../lib/db';
+const rows = (await workdayHolidays()).map((r: any) => r.data ?? r);
+const data: Record<string, { name: string; days: [string, string][] }> = {};
+for (const r of rows) (data[r.cc] ??= { name: r.country, days: [] }).days.push(...r.holidays);
+const years = rows.map((r: any) => Number(r.year));
+const range = { min: Math.min(...years), max: Math.max(...years) };
+---
+<div class="card wd">
+  <p class="wd-today" id="wd-today"></p>
+  <div class="wd-form">
+    <label>Country<select id="wd-country">{Object.entries(data).map(([cc, c]) => <option value={cc} selected={cc === 'US'}>{c.name}</option>)}<option value="">No public holidays</option></select></label>
+  </div>
+  <h2>Count working days</h2>
+  <div class="wd-form">
+    <label>First day<input id="wd-start" type="date" /></label>
+    <label>Last day<input id="wd-end" type="date" /></label>
+  </div>
+  <div id="wd-count" aria-live="polite"></div>
+  <h2>Find a date</h2>
+  <div class="wd-form">
+    <label>Starting from<input id="wd-from" type="date" /></label>
+    <label>Working days later<input id="wd-n" type="number" min="1" max="260" value="10" /></label>
+  </div>
+  <div id="wd-add" aria-live="polite"></div>
+</div>
+<script is:inline define:vars={{ data, range }}>
+  const $ = (id) => document.getElementById(id);
+  const DAY = 864e5;
+  const parse = (s) => Date.parse(s + 'T00:00:00Z');
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const weekend = (t) => [0, 6].includes(new Date(t).getUTCDay());
+  const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  const MIN = Date.UTC(range.min, 0, 1), MAX = Date.UTC(range.max, 11, 31);
+  function count(start, end, hol) {
+    const out = { days: 0, weekend: 0, work: 0, off: [] };
+    for (let t = start; t <= end; t += DAY) {
+      out.days++;
+      if (weekend(t)) out.weekend++;
+      else if (hol.has(iso(t))) out.off.push(t);
+      else out.work++;
+    }
+    return out;
+  }
+  function addWorking(start, n, hol) { // the start day itself is not counted
+    let t = start;
+    while (n > 0) { t += DAY; if (!weekend(t) && !hol.has(iso(t))) n--; }
+    return t;
+  }
+  function isoWeek(t) { // the week belongs to the year its Thursday falls in
+    const thu = t + (3 - (new Date(t).getUTCDay() + 6) % 7) * DAY;
+    return Math.floor((thu - Date.UTC(new Date(thu).getUTCFullYear(), 0, 1)) / (7 * DAY)) + 1;
+  }
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const start0 = Math.min(Math.max(today, MIN), MAX);
+  $('wd-start').value = $('wd-from').value = iso(start0);
+  $('wd-end').value = iso(Math.min(start0 + 30 * DAY, MAX));
+  ['wd-start', 'wd-end', 'wd-from'].forEach((id) => { $(id).min = iso(MIN); $(id).max = iso(MAX); });
+  $('wd-today').innerHTML = `Today is ${fmt(today)}, in <strong>week ${isoWeek(today)}</strong>.`;
+  const note = (s) => `<p class="meta">${s}</p>`;
+  const OUT = `Holiday dates here cover ${range.min} to ${range.max}. Pick dates in that range.`;
+  function render() {
+    const hol = new Map(data[$('wd-country').value]?.days ?? []);
+    const a = parse($('wd-start').value), b = parse($('wd-end').value);
+    if (!(a >= MIN && b >= MIN && a <= MAX && b <= MAX)) $('wd-count').innerHTML = note(OUT);
+    else if (b < a) $('wd-count').innerHTML = note('The last day is before the first day.');
+    else {
+      const c = count(a, b, hol);
+      const wa = isoWeek(a), wb = isoWeek(b);
+      $('wd-count').innerHTML = `<p class="wd-big">${plural(c.work, 'working day')}</p>`
+        + `<p>${plural(c.days, 'day')} in total, counting the first and the last: ${plural(c.weekend, 'weekend day')} and ${plural(c.off.length, 'public holiday')} on a weekday taken out. Starts in week ${wa}, ends in week ${wb}.</p>`
+        + (c.off.length ? `<ul>${c.off.map((t) => `<li>${fmt(t)}: ${hol.get(iso(t))}</li>`).join('')}</ul>` : '');
+    }
+    const from = parse($('wd-from').value), n = Number($('wd-n').value);
+    if (!(from >= MIN && from <= MAX)) $('wd-add').innerHTML = note(OUT);
+    else if (!Number.isInteger(n) || n < 1 || n > 260) $('wd-add').innerHTML = note('Enter a whole number from 1 to 260.');
+    else {
+      const t = addWorking(from, n, hol);
+      $('wd-add').innerHTML = t > MAX ? note(OUT) : `<p class="wd-big">${fmt(t)}</p><p>${plural(n, 'working day')} after ${fmt(from)}, in week ${isoWeek(t)}. The starting day is not counted.</p>`;
+    }
+  }
+  ['wd-country', 'wd-start', 'wd-end', 'wd-from', 'wd-n'].forEach((id) => $(id).addEventListener('input', render));
+  render();
+</script>
+<style is:global>
+  .wd h2 { margin: 32px 0 16px; }
+  .wd .wd-today { font-size: 17px; margin-bottom: 24px; }
+  .wd-today strong { color: var(--navy); }
+  .wd-form { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+  .wd-form label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; font-size: 14px; }
+  .wd-form select, .wd-form input { padding: 12px 16px; border: 2px solid var(--navy); border-radius: 8px; font: 500 16px Inter, sans-serif; background: #fff; color: var(--navy); min-width: 180px; }
+  .wd .wd-big { font: 800 32px/1.2 'Plus Jakarta Sans', sans-serif; color: var(--terracotta); margin-bottom: 8px; }
+  .wd ul { padding-left: 20px; font-size: 15px; color: var(--muted); }
+</style>

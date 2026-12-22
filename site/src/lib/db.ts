@@ -83,6 +83,11 @@ export const sunCities = () => q`
   select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
   where d.slug = 'sun-cities' order by r.data->>'city'`;
 
+// Holiday dates per country and year for the working days calculator.
+export const workdayHolidays = () => q`
+  select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
+  where d.slug = 'workdays-holidays' order by r.data->>'country', r.row_key`;
+
 // Every main moon phase (UTC) for the moon calendar.
 export const moonPhases = () => q`
   select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
