@@ -1,4 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'ads.dart';
@@ -26,6 +28,11 @@ class Hub {
   String? get stopMessage => settings.killSwitchMessage;
 
   static Future<Hub> start(HubConfig config) async {
+    LicenseRegistry.addLicense(() async* {
+      for (final font in ['Inter', 'SpaceGrotesk', 'PlusJakartaSans']) {
+        yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('packages/hub_core/fonts/OFL-$font.txt'));
+      }
+    });
     // Needs the app's own google-services.json. Without it (test builds) the app runs with no analytics.
     var firebase = true;
     try {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Earthy palettes only. Each app picks ONE main colour and ONE accent, so no two apps look alike.
 class HubPalette {
@@ -28,13 +27,15 @@ ThemeData hubTheme({
     secondary: accent,
     surface: dark ? HubPalette.charcoal : HubPalette.offWhite,
   );
-  final body = GoogleFonts.interTextTheme(ThemeData(brightness: brightness).textTheme);
+  final body = ThemeData(brightness: brightness).textTheme.apply(fontFamily: 'Inter', package: 'hub_core');
   TextStyle? h(TextStyle? s) => heading == HubHeadingFont.spaceGrotesk
-      ? GoogleFonts.spaceGrotesk(textStyle: s, fontWeight: FontWeight.w700)
-      : GoogleFonts.plusJakartaSans(textStyle: s, fontWeight: FontWeight.w800);
+      ? s?.copyWith(fontFamily: 'SpaceGrotesk', package: 'hub_core', fontWeight: FontWeight.w700)
+      : s?.copyWith(fontFamily: 'PlusJakartaSans', package: 'hub_core', fontWeight: FontWeight.w800);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    fontFamily: 'Inter',
+    package: 'hub_core',
     scaffoldBackgroundColor: scheme.surface,
     textTheme: body.copyWith(
       displaySmall: h(body.displaySmall),

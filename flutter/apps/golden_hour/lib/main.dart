@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:hub_core/hub_core.dart';
+import 'package:hub_reminders/hub_reminders.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'reminders.dart';
 import 'sun_calc.dart';
+
+final reminders = HubReminders('Golden hour reminders');
 
 // Replace the app key (admin: Apps > Golden Hour > Make a new key) and the
 // Google TEST ad unit IDs before release.
@@ -70,7 +74,14 @@ class _SunScreenState extends State<SunScreen> {
       for (final r in rows) Place(r['slug'], r['city'], r['zone'], (r['lat'] as num).toDouble(), (r['lon'] as num).toDouble()),
     ]..sort((a, b) => a.name.compareTo(b.name));
     final saved = (await SharedPreferences.getInstance()).getString('gh_city') ?? 'london';
+    if (!mounted) return;
     setState(() => _place = _places.where((p) => p.slug == saved).firstOrNull ?? _places.firstOrNull);
+    await reminders.plan(_reminders());
+  }
+
+  List<HubReminder> _reminders() {
+    final p = _place;
+    return p == null ? const [] : goldenHourReminders(p.name, p.zone, p.lat, p.lon, DateTime.now());
   }
 
   Map<String, DateTime?> _times() {
@@ -103,7 +114,15 @@ class _SunScreenState extends State<SunScreen> {
       appBar: AppBar(title: const Text('Golden Hour'), actions: [
         IconButton(
           icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _Settings(hub: hub))),
+          tooltip: 'Settings',
+          onPressed: () => HubSettingsPage.open(context, hub, extra: [
+            HubReminderSwitch(
+              reminders: reminders,
+              title: 'Remind me before golden hour',
+              about: 'About 45 minutes before the evening golden hour in ${_place!.name}. Set 30 days ahead each time you open the app.',
+              build: () async => _reminders(),
+            ),
+          ]),
         ),
       ]),
       body: Column(children: [
@@ -119,6 +138,7 @@ class _SunScreenState extends State<SunScreen> {
                   setState(() => _place = p);
                   (await SharedPreferences.getInstance()).setString('gh_city', p!.slug);
                   hub.analytics.toolUsed('city');
+                  await reminders.plan(_reminders());
                 },
               ),
             ),
@@ -140,7 +160,7 @@ class _SunScreenState extends State<SunScreen> {
               Card(
                 child: ListTile(
                   title: Text(label, style: th.textTheme.bodyMedium),
-                  trailing: Text(value, style: th.textTheme.titleLarge),
+                  subtitle: Text(value, style: th.textTheme.titleLarge),
                 ),
               ),
             const SizedBox(height: 8),
@@ -152,21 +172,4 @@ class _SunScreenState extends State<SunScreen> {
       ]),
     );
   }
-}
-
-class _Settings extends StatelessWidget {
-  const _Settings({required this.hub});
-  final Hub hub;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(children: [
-          ListTile(
-            leading: const Icon(Icons.chat_bubble_outline),
-            title: const Text('Send feedback'),
-            onTap: () => hub.feedback.open(context),
-          ),
-          HubLegalTiles(config: hub.config, onPrivacyChoices: hub.ads.showPrivacyOptions),
-        ]),
-      );
 }

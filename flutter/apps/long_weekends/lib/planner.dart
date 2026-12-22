@@ -14,14 +14,16 @@ DateTime _d(DateTime t) => DateTime.utc(t.year, t.month, t.day);
 bool isOff(DateTime d, Set<DateTime> holidays) =>
     d.weekday == DateTime.saturday || d.weekday == DateTime.sunday || holidays.contains(_d(d));
 
+/// A break starts in [year]. It may run up to 14 days into the next one, if [holidays] has that year's too.
 List<Break> bestBreaks(int year, Set<DateTime> holidays, int leave, {int top = 5}) {
   final hol = holidays.map(_d).toSet();
   final days = <DateTime>[];
-  for (var t = DateTime.utc(year, 1, 1); t.year == year; t = t.add(const Duration(days: 1))) {
+  final end = hol.any((d) => d.year == year + 1) ? DateTime.utc(year + 1, 1, 14) : DateTime.utc(year, 12, 31);
+  for (var t = DateTime.utc(year, 1, 1); !t.isAfter(end); t = t.add(const Duration(days: 1))) {
     days.add(t);
   }
   final cands = <Break>[];
-  for (var i = 0; i < days.length; i++) {
+  for (var i = 0; i < days.length && days[i].year == year; i++) {
     if (i > 0 && isOff(days[i - 1], hol)) continue; // a break starts on its first day
     var used = 0, j = i;
     final taken = <DateTime>[];

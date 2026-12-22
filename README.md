@@ -9,16 +9,22 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 | `api/` | FastAPI: app endpoints, admin CRUD, publish to CDN, RevenueCat webhook, scheduled refresh | Google Cloud Run, us-east4 |
 | `site/` | Astro wiki site, static HTML, built from published rows | Cloudflare Pages |
 | `admin/` | React + Vite admin CRM | Cloudflare Pages behind Cloudflare Access |
-| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends`, `meeting_time`, `golden_hour`, `moon_calendar`, `work_days` and `print_size` (analyze and tests run in CI) | each app |
+| `flutter/` | `hub_core` and `hub_reminders` shared packages, `app_template`, and the apps `long_weekends`, `meeting_time`, `golden_hour`, `moon_calendar`, `work_days` and `print_size` (analyze and tests run in CI) | each app |
 
 ## State on 22 Dec 2026
 
 - **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows
   in `db/seed_dev.sql` plus all six real topics below (208 pages, 255 data tables), for testing.
-- **API:** written and unit-tested here (5 tests pass with `pytest`). Not run against Neon yet: the cloud workspace
-  can reach Neon over HTTPS (which the site build uses) but not on the Postgres port the API needs.
-- **Site:** builds 238 pages from the `dev` branch, with no broken internal links; all six tools were checked in a browser. With no database set, it still builds the static pages.
-- **Admin:** type-checks and builds. Not yet connected to a running API.
+- **API:** 16 tests pass against a real Postgres (CI starts one; without `TEST_DATABASE_URL` the 10 database tests are
+  skipped). Not run against Neon yet: the cloud workspace can't reach the Postgres port the API needs.
+- **Site:** 247 pages from a local copy of the data, no broken internal links; tools and search checked in a browser.
+  With no database set, it still builds the static pages.
+- **Admin:** overview with what needs attention, search and paging, forms with undo and history, related pages, app
+  settings and keys, tool content, CSV import, feedback inbox, activity log, publish history and rollback. Checked in a
+  browser against the running API and a local Postgres.
+- **Guides and site pages:** `db/content/` holds six guides plus about, contact, privacy and terms, loaded by
+  `db/importers/content_import.py`. `test_content.py` rechecks the guides' figures. The importer never overwrites a page
+  edited in the admin. **The privacy and terms texts are drafts: read them, and get advice if you need it.**
 - **Added later on 22 Dec:** CSV import for data tables (admin and API), a static search page with its own index, and `llms.txt` for AI search tools.
 - **First real topic, Public holidays:** `db/importers/holidays_import.py` builds 20 country pages (US, UK, Ireland, Canada,
   Australia, New Zealand and 14 European countries) with 2027 and 2028 holiday tables, from the open-source `holidays`
@@ -49,6 +55,16 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 - **Checks on pushes to `main` and on pull requests** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
   `flutter analyze` plus `flutter test` for the Flutter package, the app template and all six apps. No deploys, no secrets.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
+
+## Settings that matter
+
+- **API:** the admin is locked unless Cloudflare Access is configured or `ENV=dev`. Leave `ENV` unset in production, and
+  set `ADMIN_ORIGIN` to the admin's address. In Access, let `OPTIONS` requests to the API through, or the browser's
+  first check fails and the admin can't load anything.
+- **Publishing** goes to R2, or to a folder with `PUBLISH_DIR` for local tests. With neither, the admin says so. Every
+  version is kept, and the Publish screen can bring one back.
+- **Site build:** `SITE_NAME`, `DEVELOPER_NAME` and `CONTACT_EMAIL` fill the about, contact, privacy and terms pages.
+  AdSense loads only when its ID is set, with consent denied by default in the EEA, UK and Switzerland.
 
 ## What you set up (your accounts)
 
@@ -90,4 +106,5 @@ cd admin && npm install && npm run dev
 1. Run the API against the `dev` branch from a machine that can reach Neon's Postgres port, and connect the admin to it.
 2. Try all six apps on a phone, then add each app's Firebase files.
 3. Load the six topics into Neon's `main` branch before the first deploy.
-4. Per-topic sitemaps once there are enough pages.
+4. Decide whether reminders stay free: the first plan had them in Pro. They are free now, as Pro is not on sale yet.
+5. Per-topic sitemaps once there are enough pages.

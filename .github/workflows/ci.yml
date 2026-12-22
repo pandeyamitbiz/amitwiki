@@ -8,12 +8,19 @@ on:
 jobs:
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres: # empty, and thrown away after the run
+        image: postgres:18
+        env: { POSTGRES_USER: ci, POSTGRES_DB: hub_test, POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ci -d hub_test" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r api/requirements.txt
       - run: cd api && pytest -q
+        env: { TEST_DATABASE_URL: "postgresql://ci@localhost:5432/hub_test" }
 
   importers:
     runs-on: ubuntu-latest
@@ -23,7 +30,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install holidays geonamescache ephem pytest
       - run: cd db/importers && pytest -q
-      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json && python sun_import.py --year 2027 --json /tmp/s.json && python moon_import.py --year 2027 --json /tmp/m.json && python workdays_import.py --years 2027 --json /tmp/w.json && python paper_import.py --json /tmp/p.json
+      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json && python sun_import.py --year 2027 --json /tmp/s.json && python moon_import.py --year 2027 --json /tmp/m.json && python workdays_import.py --years 2027 --json /tmp/w.json && python paper_import.py --json /tmp/p.json && python content_import.py --sql /tmp/c.sql
 
   site:
     runs-on: ubuntu-latest
@@ -47,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [flutter/hub_core, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time, flutter/apps/golden_hour, flutter/apps/moon_calendar, flutter/apps/work_days, flutter/apps/print_size]
+        dir: [flutter/hub_core, flutter/hub_reminders, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time, flutter/apps/golden_hour, flutter/apps/moon_calendar, flutter/apps/work_days, flutter/apps/print_size]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

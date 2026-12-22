@@ -2,8 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hub_core/hub_core.dart';
+import 'package:hub_reminders/hub_reminders.dart';
 
 import 'moon.dart';
+import 'reminders.dart';
+
+final reminders = HubReminders('Full moon reminders');
 
 // Replace the app key (admin: Apps > Moon Calendar > Make a new key) and the
 // Google TEST ad unit IDs before release.
@@ -62,9 +66,11 @@ class _MoonScreenState extends State<MoonScreen> {
       ...await widget.hub.client.dataset('moon-phases-$y'),
       ...await widget.hub.client.dataset('moon-phases-${y + 1}'),
     ];
+    if (!mounted) return;
     setState(() => _phases = [
           for (final r in rows) Phase(DateTime.parse(r['utc'] as String), r['phase'] as String, (r['name'] ?? '') as String),
         ]..sort((a, b) => a.utc.compareTo(b.utc)));
+    await reminders.plan(fullMoonReminders(_phases, _when));
   }
 
   String _when(DateTime utc) {
@@ -86,7 +92,15 @@ class _MoonScreenState extends State<MoonScreen> {
       appBar: AppBar(title: const Text('Moon Calendar'), actions: [
         IconButton(
           icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _Settings(hub: hub))),
+          tooltip: 'Settings',
+          onPressed: () => HubSettingsPage.open(context, hub, extra: [
+            HubReminderSwitch(
+              reminders: reminders,
+              title: 'Remind me of each full moon',
+              about: 'At about 18:00 on the evening of the full moon.',
+              build: () async => fullMoonReminders(_phases, _when),
+            ),
+          ]),
         ),
       ]),
       body: RefreshIndicator(
@@ -142,21 +156,4 @@ class MoonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(MoonPainter old) => old.age != age;
-}
-
-class _Settings extends StatelessWidget {
-  const _Settings({required this.hub});
-  final Hub hub;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(children: [
-          ListTile(
-            leading: const Icon(Icons.chat_bubble_outline),
-            title: const Text('Send feedback'),
-            onTap: () => hub.feedback.open(context),
-          ),
-          HubLegalTiles(config: hub.config, onPrivacyChoices: hub.ads.showPrivacyOptions),
-        ]),
-      );
 }

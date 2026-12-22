@@ -12,4 +12,12 @@ void main() {
     expect(top.end, DateTime.utc(2027, 3, 29));
     expect(top.days, 10);
   });
+
+  test('A break can run over New Year when the next year is known', () {
+    final one = {DateTime.utc(2027, 12, 27), DateTime.utc(2027, 12, 28)};
+    final both = {...one, DateTime.utc(2028, 1, 3)};
+    final top = bestBreaks(2027, both, 3, top: 1).first;
+    expect([top.start, top.end, top.days], [DateTime.utc(2027, 12, 25), DateTime.utc(2028, 1, 3), 10]);
+    expect(bestBreaks(2027, one, 3, top: 1).first.end.year, 2027);
+  });
 }

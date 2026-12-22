@@ -77,14 +77,14 @@ def test_new_york_and_london_gap():
 
 def test_long_weekends():
     assert {cc: len(long_weekends(2027, off(cc))) for cc in ("US", "GB", "IE", "DE")} == {"US": 9, "GB": 6, "IE": 7, "DE": 3}
-    best = lambda cc, n: best_breaks(2027, off(cc), n, 1)[0]
-    assert (best("GB", 4)["start"], best("GB", 4)["days"]) == ("2027-03-20", 10)
-    assert (best("GB", 8)["end"], best("GB", 8)["days"]) == ("2027-04-04", 16)
-    assert best("IE", 8)["days"] == 14
-    # US, 18 December to 2 January: 16 days for 8 days of leave
-    days = [dt.date(2027, 12, 18) + dt.timedelta(n) for n in range(16)]
-    assert days[-1] == dt.date(2028, 1, 2)
-    assert sum(d.weekday() < 5 and d not in off("US") for d in days) == 8
+    best = lambda cc, n, top=1: [(b["start"], b["end"], b["days"]) for b in best_breaks(2027, off(cc), n, top)]
+    assert best("US", 4) == [("2027-12-24", "2028-01-02", 10)] and best("US", 8) == [("2027-12-18", "2028-01-02", 16)]
+    assert best("GB", 3) == [("2027-12-25", "2028-01-03", 10)]
+    assert best("GB", 4, 2) == [("2027-12-24", "2028-01-03", 11), ("2027-03-20", "2027-03-29", 10)]
+    assert best("GB", 8, 2) == [("2027-12-18", "2028-01-03", 17), ("2027-03-20", "2027-04-04", 16)]
+    assert best("DE", 4)[0][2] == best("AU", 4)[0][2] == 10 and best("DE", 8)[0][2] == 16
+    assert best("CA", 4, 3)[0] == ("2027-12-25", "2028-01-03", 10) and ("2027-06-26", "2027-07-04", 9) in best("CA", 4, 3)
+    assert best("IE", 8)[0][2] == 14 and ("2027-03-13", "2027-03-21", 9) in best("IE", 4, 5)
 
 
 def test_week_numbers():

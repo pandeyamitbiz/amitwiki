@@ -12,3 +12,4 @@ export 'src/feedback.dart';
 export 'src/analytics.dart';
 export 'src/legal.dart';
 export 'src/hub_theme.dart';
+export 'src/settings_page.dart';

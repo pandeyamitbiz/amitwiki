@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(hub: hub))),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HubSettingsPage(hub: hub))),
           ),
         ],
       ),
@@ -100,23 +100,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
     );
   }
-}
-
-class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.hub});
-  final Hub hub;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(children: [
-          ListTile(
-            leading: const Icon(Icons.chat_bubble_outline),
-            title: const Text('Send feedback'),
-            onTap: () => hub.feedback.open(context),
-          ),
-          HubLegalTiles(config: hub.config, onPrivacyChoices: hub.ads.showPrivacyOptions),
-        ]),
-      );
 }
 
 class _Stopped extends StatelessWidget {

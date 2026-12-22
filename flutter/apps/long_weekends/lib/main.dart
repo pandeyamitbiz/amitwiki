@@ -2,9 +2,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:hub_core/hub_core.dart';
+import 'package:hub_reminders/hub_reminders.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'planner.dart';
+import 'reminders.dart';
+
+final reminders = HubReminders('Reminders to book leave');
 
 // Replace the app key (admin: Apps > Long Weekends > Make a new key) and the
 // Google TEST ad unit IDs before release.
@@ -71,16 +75,38 @@ class _PlannerScreenState extends State<PlannerScreen> {
     };
     final guess = ui.PlatformDispatcher.instance.locale.countryCode ?? 'US';
     _cc = prefs.getString('lw_country') ?? (_countries.containsKey(guess) ? guess : 'US');
+    _leave = prefs.getInt('lw_leave') ?? _leave;
     await _load();
   }
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final rows = await widget.hub.client.dataset('holidays-${_cc.toLowerCase()}-$_year');
-    _holidays = {for (final r in rows) DateTime.parse('${r['date']}T00:00:00Z'): r['holiday'] as String};
-    _breaks = bestBreaks(_year, _holidays.keys.toSet(), _leave);
-    (await SharedPreferences.getInstance()).setString('lw_country', _cc);
+    _holidays = await _holidaysFrom(_year);
+    _breaks = _bestFor(_year, _holidays);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lw_country', _cc);
+    await prefs.setInt('lw_leave', _leave);
+    if (!mounted) return;
     setState(() => _loading = false);
+    await reminders.plan(await _reminders());
+  }
+
+  /// The holidays of [year] and the next one, so a break can run over New Year.
+  Future<Map<DateTime, String>> _holidaysFrom(int year) async => {
+        for (final y in [year, year + 1])
+          for (final r in await widget.hub.client.dataset('holidays-${_cc.toLowerCase()}-$y'))
+            DateTime.parse('${r['date']}T00:00:00Z'): r['holiday'] as String,
+      };
+
+  /// No breaks for a year whose own holidays are not on the phone.
+  List<Break> _bestFor(int year, Map<DateTime, String> holidays) =>
+      holidays.keys.any((d) => d.year == year) ? bestBreaks(year, holidays.keys.toSet(), _leave) : [];
+
+  Future<List<HubReminder>> _reminders() async {
+    final now = DateTime.now().year;
+    return [
+      for (final y in [now, now + 1]) ...bookLeaveReminders(_bestFor(y, await _holidaysFrom(y)), _fmt),
+    ];
   }
 
   String _fmt(DateTime d) {
@@ -97,14 +123,24 @@ class _PlannerScreenState extends State<PlannerScreen> {
       appBar: AppBar(title: const Text('Long Weekends'), actions: [
         IconButton(
           icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _Settings(hub: hub))),
+          tooltip: 'Settings',
+          onPressed: () => HubSettingsPage.open(context, hub, extra: [
+            HubReminderSwitch(
+              reminders: reminders,
+              title: 'Remind me to book leave',
+              about: 'Eight weeks before each of the best breaks for $_leave day${_leave > 1 ? 's' : ''} of leave in ${_countries[_cc] ?? _cc}.',
+              build: _reminders,
+            ),
+          ]),
         ),
       ]),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            DropdownButton<String>(
+          child: Row(children: [
+            Expanded(
+                child: DropdownButton<String>(
+              isExpanded: true,
               value: _countries.containsKey(_cc) ? _cc : null,
               hint: const Text('Country'),
               items: [
@@ -115,10 +151,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 _cc = v!;
                 _load();
               },
-            ),
+            )),
+            const SizedBox(width: 16),
             DropdownButton<int>(
               value: _year,
-              items: [for (final y in [_year - 1, _year, _year + 1]) DropdownMenuItem(value: y, child: Text('$y'))],
+              items: [for (final y in {DateTime.now().year, DateTime.now().year + 1, _year}) DropdownMenuItem(value: y, child: Text('$y'))],
               onChanged: (v) {
                 _year = v!;
                 _load();
@@ -188,21 +225,4 @@ class _PlannerScreenState extends State<PlannerScreen> {
       ]),
     );
   }
-}
-
-class _Settings extends StatelessWidget {
-  const _Settings({required this.hub});
-  final Hub hub;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(children: [
-          ListTile(
-            leading: const Icon(Icons.chat_bubble_outline),
-            title: const Text('Send feedback'),
-            onTap: () => hub.feedback.open(context),
-          ),
-          HubLegalTiles(config: hub.config, onPrivacyChoices: hub.ads.showPrivacyOptions),
-        ]),
-      );
 }

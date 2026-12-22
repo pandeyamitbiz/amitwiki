@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   hub_core:
     path: ../../hub_core
+  hub_reminders:
+    path: ../../hub_reminders
 
 dev_dependencies:
   flutter_test:

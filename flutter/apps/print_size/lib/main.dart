@@ -99,7 +99,7 @@ class _PrintScreenState extends State<PrintScreen> {
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _Settings(hub: widget.hub))),
+            onPressed: () => HubSettingsPage.open(context, widget.hub),
           ),
         ]),
         body: _loading
@@ -146,7 +146,18 @@ class _PrintScreenState extends State<PrintScreen> {
                 ChoiceChip(label: Text('$d DPI'), selected: _dpi == d, onSelected: (_) => setState(() => _dpi = d)),
             ]),
             const SizedBox(height: 8),
-            Text('${px(p.wMm, _dpi)} × ${px(p.hMm, _dpi)}', style: big),
+            Row(children: [
+              Expanded(child: Text('${px(p.wMm, _dpi)} × ${px(p.hMm, _dpi)}', style: big)),
+              IconButton(
+                tooltip: 'Copy this size',
+                icon: const Icon(Icons.copy_outlined),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: '${p.name}, $_dpi DPI: ${px(p.wMm, _dpi)} × ${px(p.hMm, _dpi)} pixels'));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied.')));
+                },
+              ),
+            ]),
           ]),
         ),
       ),
@@ -199,21 +210,4 @@ class SheetPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SheetPainter old) => old.paper != paper || old.outline != outline || old.fill != fill;
-}
-
-class _Settings extends StatelessWidget {
-  const _Settings({required this.hub});
-  final Hub hub;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(children: [
-          ListTile(
-            leading: const Icon(Icons.chat_bubble_outline),
-            title: const Text('Send feedback'),
-            onTap: () => hub.feedback.open(context),
-          ),
-          HubLegalTiles(config: hub.config, onPrivacyChoices: hub.ads.showPrivacyOptions),
-        ]),
-      );
 }

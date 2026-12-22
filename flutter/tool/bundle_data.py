@@ -3,7 +3,9 @@ Same file layout as api/app/publish.py; files downloaded from the CDN later take
 changing an importer, and once a year:
 
   pip install holidays geonamescache ephem
-  python flutter/tool/bundle_data.py --years 2027 2028
+  python flutter/tool/bundle_data.py --years 2027 2028 2026
+
+The first year is the one the facts are about. Put the running year last, so the apps also work until 1 January.
 """
 import argparse
 import datetime as dt

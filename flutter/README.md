@@ -2,7 +2,8 @@
 
 `hub_core` is the shared plumbing every app reuses. GitHub Actions runs `flutter analyze` and `flutter test`
 on `hub_core`, `app_template` and every app, on pushes to `main` and on pull requests.
-They have not been run on a phone yet.
+Each app also has a start-up test (`test/app_test.dart`): the real app, on its own starter data, in a widget test. Set
+`SHOTS=<folder>` to save a picture of each screen. The apps have not been run on a phone yet.
 
 ## Build an APK
 
@@ -12,7 +13,7 @@ cd flutter/apps/work_days && flutter build apk --release --target-platform andro
 
 Until `HubConfig` has the hub's real addresses, the apps run on the starter data in `assets/hub`, send nothing to a
 server, and show Google's test ads. Without `google-services.json` they run with no analytics. After changing an
-importer, and once a year, run `python flutter/tool/bundle_data.py --years <next year> <year after>`.
+importer, and once a year, run `python flutter/tool/bundle_data.py --years <next year> <year after> <this year>`.
 
 Before a Play release, each app also needs: its own signing key (builds use the debug key now), its own AdMob app ID in
 `AndroidManifest.xml`, and a final check of `applicationId` (`com.ameetpandey.<app>`), which can't change after publishing.
@@ -25,8 +26,10 @@ Before a Play release, each app also needs: its own signing key (builds use the 
 | `HubPro` | RevenueCat purchase and restore (hero apps only) |
 | `HubFeedback` | Session count and a private feedback sheet to the admin inbox |
 | `HubAnalytics` | Firebase Analytics with shared event names |
+| `HubSettingsPage` | The settings screen: the app's own rows, feedback, legal links, licences |
+| `hub_reminders` | Separate package: reminders set on the phone, no server. Used by `golden_hour`, `long_weekends`, `moon_calendar` and `work_days` |
 | `HubLegalTiles` | Links to the app's own privacy and terms pages on the hub |
-| `hubTheme` | Earthy palette, Inter body, Space Grotesk or Plus Jakarta Sans headings, dark by default |
+| `hubTheme` | Earthy palette, Inter body, Space Grotesk or Plus Jakarta Sans headings (bundled, never downloaded), dark by default |
 
 ## New app checklist
 
