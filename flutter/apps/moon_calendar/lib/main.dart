@@ -56,7 +56,9 @@ class _MoonScreenState extends State<MoonScreen> {
 
   Future<void> _load() async {
     final y = DateTime.now().year;
+    // Last year's list holds the new moon before 1 January, next year's the one after 31 December.
     final rows = [
+      ...await widget.hub.client.dataset('moon-phases-${y - 1}'),
       ...await widget.hub.client.dataset('moon-phases-$y'),
       ...await widget.hub.client.dataset('moon-phases-${y + 1}'),
     ];

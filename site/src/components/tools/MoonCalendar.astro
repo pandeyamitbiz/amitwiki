@@ -20,13 +20,19 @@ const phases = (await moonPhases()).map((r: any) => r.data ?? r);
   const news = P.filter((p) => p.phase === 'new').map((p) => p.t);
   const LABEL = { new: 'New moon', first: 'First quarter', full: 'Full moon', last: 'Last quarter' };
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const years = [...new Set(P.map((p) => new Date(p.t).getUTCFullYear()))];
-  let view = new Date(); view = new Date(view.getFullYear(), view.getMonth(), 1);
-  if (!years.includes(view.getFullYear())) view = new Date(years[0], 0, 1);
   function age(t) { // 0 = new, 0.5 = full, between the two new moons around t
     let i = news.findIndex((n) => n > t);
     if (i <= 0) return null;
     return (t - news[i - 1]) / (news[i] - news[i - 1]);
+  }
+  // Only months with a moon for every night can be opened.
+  const month = (d, n = 0) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const covered = (d) => age(new Date(d.getFullYear(), d.getMonth(), 1, 21).getTime()) != null
+    && age(new Date(d.getFullYear(), d.getMonth() + 1, 0, 21).getTime()) != null;
+  let view = month(new Date());
+  if (news.length > 1 && !covered(view)) { // today is outside the data: open the nearest full month
+    const early = view.getTime() < news[0];
+    view = month(new Date(early ? news[0] : news[news.length - 1]), early ? 1 : -1);
   }
   function moonSvg(a) { // lit part drawn with two arcs; flat shapes, no images
     const r = 14, k = Math.cos(2 * Math.PI * a), waxing = a < 0.5;
@@ -51,15 +57,18 @@ const phases = (await moonPhases()).map((r: any) => r.data ?? r);
     const fmt = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     document.getElementById('mc-list').innerHTML = P.filter((p) => p.t >= start && p.t < end)
       .map((p) => `<li><strong>${p.phase === 'full' && p.name ? p.name : LABEL[p.phase]}</strong> ${fmt(p.t)}</li>`).join('') || '<li>No data for this month yet.</li>';
+    document.getElementById('mc-prev').disabled = !covered(month(view, -1));
+    document.getElementById('mc-next').disabled = !covered(month(view, 1));
     document.getElementById('mc-zone').textContent = `Times are in your time zone (${zone}). Brightness is how much of the moon is lit at 9 pm.`;
   }
-  document.getElementById('mc-prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); };
-  document.getElementById('mc-next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); };
+  document.getElementById('mc-prev').onclick = () => { view = month(view, -1); render(); };
+  document.getElementById('mc-next').onclick = () => { view = month(view, 1); render(); };
   render();
 </script>
 <style is:global>
   .mc-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .mc-bar h2 { margin: 0; }
+  .mc-bar button:disabled { opacity: .4; cursor: default; }
   .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 24px 0; }
   .mc-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
   .mc-day { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 88px; }

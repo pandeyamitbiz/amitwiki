@@ -13,6 +13,10 @@ async function q<T = any>(strings: TemplateStringsArray, ...values: any[]): Prom
 
 export const md = (s?: string | null) => (s ? (marked.parse(s) as string) : '');
 
+// Table headings from column names: new_york -> New York, day_length -> Day length, utc -> UTC.
+const HEADINGS: Record<string, string> = { utc: 'UTC', new_york: 'New York' };
+export const heading = (c: string) => HEADINGS[c] ?? (c.charAt(0).toUpperCase() + c.slice(1)).replaceAll('_', ' ');
+
 export const topics = () => q`
   select id, parent_id, slug, name, intro_md, seo from topics order by sort_order, name`;
 
@@ -46,9 +50,11 @@ export const apps = () => q`
   select a.*, t.slug as topic_slug, t.name as topic_name from apps a
   left join topics t on t.id = a.primary_topic_id where a.status in ('testing','live')`;
 
+// The app join uses the same status rule as apps(), so a tool never links to an app page that isn't built.
 export const tools = () => q`
   select t.*, a.slug as app_slug, a.name as app_name, a.play_url from tools t
-  left join apps a on a.id = t.app_id where t.status = 'published'`;
+  left join apps a on a.id = t.app_id and a.status in ('testing','live')
+  where t.status = 'published'`;
 
 export const site = {
   name: import.meta.env.SITE_NAME || 'Your Hub',
@@ -76,6 +82,11 @@ export const tzCities = () => q`
 export const sunCities = () => q`
   select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
   where d.slug = 'sun-cities' order by r.data->>'city'`;
+
+// Holiday dates per country and year for the working days calculator.
+export const workdayHolidays = () => q`
+  select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
+  where d.slug = 'workdays-holidays' order by r.data->>'country', r.row_key`;
 
 // Every main moon phase (UTC) for the moon calendar.
 export const moonPhases = () => q`

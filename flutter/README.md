@@ -1,7 +1,7 @@
 # Flutter: hub_core and the app template
 
 `hub_core` is the shared plumbing every app reuses. GitHub Actions runs `flutter analyze` and `flutter test`
-on `hub_core`, `app_template` and both apps on every push, and all of them passed on 22 Dec 2026.
+on `hub_core`, `app_template` and every app, on pushes to `main` and on pull requests.
 They have not been run on a phone yet.
 
 | Part | What it does |
