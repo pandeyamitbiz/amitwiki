@@ -19,3 +19,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Starter data for the first launch, made by flutter/tool/bundle_data.py
+  assets:
+    - assets/hub/content/
+    - assets/hub/datasets/

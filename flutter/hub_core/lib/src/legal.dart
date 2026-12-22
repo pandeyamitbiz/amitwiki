@@ -11,15 +11,22 @@ class HubLegalTiles extends StatelessWidget {
   final VoidCallback? onPrivacyChoices;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) {
+    // The pages live on the hub site, so there is nothing to open until it has its real address.
+    final soon = config.isLive ? null : const Text('Opens once the hub site is live');
+    return Column(children: [
         ListTile(
           leading: const Icon(Icons.policy_outlined),
           title: const Text('Privacy policy'),
+          subtitle: soon,
+          enabled: config.isLive,
           onTap: () => launchUrl(Uri.parse(config.privacyUrl)),
         ),
         ListTile(
           leading: const Icon(Icons.description_outlined),
           title: const Text('Terms of use'),
+          subtitle: soon,
+          enabled: config.isLive,
           onTap: () => launchUrl(Uri.parse(config.termsUrl)),
         ),
         if (onPrivacyChoices != null)
@@ -29,4 +36,5 @@ class HubLegalTiles extends StatelessWidget {
             onTap: onPrivacyChoices,
           ),
       ]);
+  }
 }

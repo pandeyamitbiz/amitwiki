@@ -40,7 +40,7 @@ class _FeedbackSheet extends StatefulWidget {
 class _FeedbackSheetState extends State<_FeedbackSheet> {
   int _rating = 0;
   final _text = TextEditingController();
-  bool _sent = false;
+  bool _sent = false, _failed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -60,13 +60,22 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
                   ),
               ]),
               TextField(controller: _text, maxLines: 3, decoration: const InputDecoration(hintText: 'What should we improve?')),
+              if (_failed)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('Could not send. Check your connection and try again later.'),
+                ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _rating == 0 && _text.text.isEmpty
                     ? null
                     : () async {
-                        await widget.client.sendFeedback(rating: _rating == 0 ? null : _rating, message: _text.text);
-                        setState(() => _sent = true);
+                        final ok = await widget.client.sendFeedback(rating: _rating == 0 ? null : _rating, message: _text.text);
+                        if (!mounted) return;
+                        setState(() {
+                          _sent = ok;
+                          _failed = !ok;
+                        });
                       },
                 child: const Text('Send'),
               ),

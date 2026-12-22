@@ -23,7 +23,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install holidays geonamescache ephem pytest
       - run: cd db/importers && pytest -q
-      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json && python sun_import.py --year 2027 --json /tmp/s.json && python moon_import.py --year 2027 --json /tmp/m.json && python workdays_import.py --years 2027 --json /tmp/w.json
+      - run: cd db/importers && python holidays_import.py --years 2027 --json /tmp/h.json && python timezones_import.py --year 2027 --json /tmp/t.json && python sun_import.py --year 2027 --json /tmp/s.json && python moon_import.py --year 2027 --json /tmp/m.json && python workdays_import.py --years 2027 --json /tmp/w.json && python paper_import.py --json /tmp/p.json
 
   site:
     runs-on: ubuntu-latest
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [flutter/hub_core, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time, flutter/apps/golden_hour, flutter/apps/moon_calendar, flutter/apps/work_days]
+        dir: [flutter/hub_core, flutter/app_template, flutter/apps/long_weekends, flutter/apps/meeting_time, flutter/apps/golden_hour, flutter/apps/moon_calendar, flutter/apps/work_days, flutter/apps/print_size]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

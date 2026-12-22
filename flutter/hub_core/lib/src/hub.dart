@@ -26,7 +26,13 @@ class Hub {
   String? get stopMessage => settings.killSwitchMessage;
 
   static Future<Hub> start(HubConfig config) async {
-    await Firebase.initializeApp();
+    // Needs the app's own google-services.json. Without it (test builds) the app runs with no analytics.
+    var firebase = true;
+    try {
+      await Firebase.initializeApp();
+    } catch (_) {
+      firebase = false;
+    }
     final client = HubClient(config);
     await client.init();
     final settings = RemoteSettings(client.manifest);
@@ -40,15 +46,16 @@ class Hub {
       HubAds(settings: settings, bannerUnitId: config.bannerUnitId, interstitialUnitId: config.interstitialUnitId),
       pro,
       HubFeedback(client, askAfterSessions: settings.ratePromptAfterSessions),
-      HubAnalytics(config.appSlug),
+      HubAnalytics(config.appSlug, enabled: firebase),
     );
     await pro?.init(client.installId);
     hub.ads.disabled = pro?.isPro ?? false;
     await hub.feedback.countSession();
     await hub._checkVersion();
-    // Network work after the first frame can draw: the cached content is already usable.
+    // Network work, and the ad consent form, wait until the first frame can draw: the content on the
+    // phone is already usable, and a slow connection must not leave a blank screen.
     hub._background();
-    await hub.ads.init();
+    hub.ads.init();
     return hub;
   }
 

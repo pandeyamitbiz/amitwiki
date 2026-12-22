@@ -9,15 +9,15 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 | `api/` | FastAPI: app endpoints, admin CRUD, publish to CDN, RevenueCat webhook, scheduled refresh | Google Cloud Run, us-east4 |
 | `site/` | Astro wiki site, static HTML, built from published rows | Cloudflare Pages |
 | `admin/` | React + Vite admin CRM | Cloudflare Pages behind Cloudflare Access |
-| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends`, `meeting_time`, `golden_hour`, `moon_calendar` and `work_days` (analyze and tests run in CI) | each app |
+| `flutter/` | `hub_core` shared package, `app_template`, and the apps `long_weekends`, `meeting_time`, `golden_hour`, `moon_calendar`, `work_days` and `print_size` (analyze and tests run in CI) | each app |
 
 ## State on 22 Dec 2026
 
 - **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows
-  in `db/seed_dev.sql` plus all five real topics below (164 pages, 210 data tables), for testing.
+  in `db/seed_dev.sql` plus all six real topics below (208 pages, 255 data tables), for testing.
 - **API:** written and unit-tested here (5 tests pass with `pytest`). Not run against Neon yet: the cloud workspace
   can reach Neon over HTTPS (which the site build uses) but not on the Postgres port the API needs.
-- **Site:** builds 192 pages from the `dev` branch, with no broken internal links; all five tools were checked in a browser. With no database set, it still builds the static pages.
+- **Site:** builds 238 pages from the `dev` branch, with no broken internal links; all six tools were checked in a browser. With no database set, it still builds the static pages.
 - **Admin:** type-checks and builds. Not yet connected to a running API.
 - **Added later on 22 Dec:** CSV import for data tables (admin and API), a static search page with its own index, and `llms.txt` for AI search tools.
 - **First real topic, Public holidays:** `db/importers/holidays_import.py` builds 20 country pages (US, UK, Ireland, Canada,
@@ -41,8 +41,13 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
   A **working days calculator** at `/tools/working-days-calculator` and the fifth hero app, `flutter/apps/work_days`.
   Python, JavaScript and Dart use the same rules. Holiday dates cover 2026 to 2028, national holidays only. Load Public
   holidays first, so that each country's two pages link to each other.
+- **Sixth topic, Paper sizes:** `db/importers/paper_import.py` builds 44 pages (ISO A and B, envelopes, US, architectural
+  and photo sizes, with pixels at six resolutions) from published standard sizes. A **print size calculator** at
+  `/tools/print-size-calculator` and the sixth hero app, `flutter/apps/print_size`.
+- **Android builds:** all six apps have an `android/` project and starter data in `assets/hub`, so they work offline
+  before the hub is live. See `flutter/README.md` for how to build them and what to change before release.
 - **Checks on pushes to `main` and on pull requests** (`.github/workflows/ci.yml`): API and importer tests, site and admin builds, and
-  `flutter analyze` plus `flutter test` for the Flutter package, the app template and all five apps. No deploys, no secrets.
+  `flutter analyze` plus `flutter test` for the Flutter package, the app template and all six apps. No deploys, no secrets.
 - Nothing is deployed, and no Cloudflare, Google Cloud or RevenueCat account was made.
 
 ## What you set up (your accounts)
@@ -83,6 +88,6 @@ cd admin && npm install && npm run dev
 ## Next build steps
 
 1. Run the API against the `dev` branch from a machine that can reach Neon's Postgres port, and connect the admin to it.
-2. Run all five apps on a phone, with Firebase and AdMob test IDs.
-3. Load the five topics into Neon's `main` branch before the first deploy.
+2. Try all six apps on a phone, then add each app's Firebase files.
+3. Load the six topics into Neon's `main` branch before the first deploy.
 4. Per-topic sitemaps once there are enough pages.

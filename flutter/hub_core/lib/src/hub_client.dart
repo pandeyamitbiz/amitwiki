@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,7 +12,8 @@ import 'package:uuid/uuid.dart';
 import 'hub_config.dart';
 
 /// Talks to the hub: content files from the CDN (cached on the phone, works
-/// offline) and the few API calls that send something back.
+/// offline) and the few API calls that send something back. Until the first download, content comes
+/// from the starter files in the app's own assets/hub folder (made by flutter/tool/bundle_data.py).
 class HubClient {
   HubClient(this.config, {http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
@@ -35,6 +37,7 @@ class HubClient {
   /// Downloads the manifest, then only the files whose checksum changed.
   /// Returns true when something new arrived. Never throws: offline is normal.
   Future<bool> sync() async {
+    if (!config.isLive) return false;
     try {
       final res = await _http.get(Uri.parse(config.manifestUrl)).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return false;
@@ -59,16 +62,17 @@ class HubClient {
   /// Wiki content for one language, falling back to English.
   Future<List<Map<String, dynamic>>> entities({String? locale}) async {
     final lang = locale ?? ui.PlatformDispatcher.instance.locale.languageCode;
-    final data = await _readJson('content/$lang.json') ?? await _readJson('content/en.json');
+    final data = await _content('content/$lang.json') ?? await _content('content/en.json');
     return List<Map<String, dynamic>>.from(data?['entities'] ?? const []);
   }
 
   Future<List<Map<String, dynamic>>> dataset(String slug) async {
-    final data = await _readJson('datasets/$slug.json');
+    final data = await _content('datasets/$slug.json');
     return List<Map<String, dynamic>>.from(data?['rows'] ?? const []);
   }
 
   Future<void> registerInstall() async {
+    if (!config.isLive) return;
     final info = await PackageInfo.fromPlatform();
     final locale = ui.PlatformDispatcher.instance.locale;
     await _post('/v1/installs', {
@@ -88,6 +92,7 @@ class HubClient {
 
   /// Data that changes within minutes. Prefer [dataset] for everything else.
   Future<List<Map<String, dynamic>>> live(String slug) async {
+    if (!config.isLive) return const [];
     try {
       final res = await _http.get(Uri.parse('${config.apiBase}/v1/live/$slug'), headers: _headers);
       if (res.statusCode != 200) return const [];
@@ -98,6 +103,7 @@ class HubClient {
   }
 
   Future<bool> _post(String path, Map<String, dynamic> body) async {
+    if (!config.isLive) return false;
     try {
       final res = await _http
           .post(Uri.parse('${config.apiBase}$path'), headers: _headers, body: jsonEncode(body))
@@ -109,6 +115,17 @@ class HubClient {
   }
 
   File _file(String path) => File('${_cacheDir.path}/$path');
+
+  /// The downloaded file if there is one, or else the starter file that came with the app.
+  Future<Map<String, dynamic>?> _content(String path) async {
+    final downloaded = await _readJson(path);
+    if (downloaded != null) return downloaded;
+    try {
+      return jsonDecode(await rootBundle.loadString('assets/hub/$path')) as Map<String, dynamic>;
+    } catch (_) {
+      return null; // not every app or language has a starter file
+    }
+  }
 
   Future<Map<String, dynamic>?> _readJson(String path) async {
     final f = _file(path);

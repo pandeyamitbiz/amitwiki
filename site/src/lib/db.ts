@@ -14,7 +14,7 @@ async function q<T = any>(strings: TemplateStringsArray, ...values: any[]): Prom
 export const md = (s?: string | null) => (s ? (marked.parse(s) as string) : '');
 
 // Table headings from column names: new_york -> New York, day_length -> Day length, utc -> UTC.
-const HEADINGS: Record<string, string> = { utc: 'UTC', new_york: 'New York' };
+const HEADINGS: Record<string, string> = { utc: 'UTC', new_york: 'New York', dpi: 'DPI' };
 export const heading = (c: string) => HEADINGS[c] ?? (c.charAt(0).toUpperCase() + c.slice(1)).replaceAll('_', ' ');
 
 export const topics = () => q`
@@ -87,6 +87,11 @@ export const sunCities = () => q`
 export const workdayHolidays = () => q`
   select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
   where d.slug = 'workdays-holidays' order by r.data->>'country', r.row_key`;
+
+// Every paper, envelope and photo size for the print size calculator.
+export const paperSizes = () => q`
+  select r.data from dataset_rows r join datasets d on d.id = r.dataset_id
+  where d.slug = 'paper-sizes' order by r.row_key`;
 
 // Every main moon phase (UTC) for the moon calendar.
 export const moonPhases = () => q`

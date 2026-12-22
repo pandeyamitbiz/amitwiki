@@ -18,10 +18,18 @@ class HubAds {
   int _shown = 0;
   final DateTime _sessionStart = DateTime.now();
   InterstitialAd? _interstitial;
-  bool _ready = false;
+  final _ready = ValueNotifier(false);
 
   /// Ask for consent where required, then start the SDK. Safe to call once at launch.
   Future<void> init() async {
+    try {
+      await _start();
+    } catch (_) {
+      // No ads this session; the app itself must keep working.
+    }
+  }
+
+  Future<void> _start() async {
     final done = Completer<void>();
     ConsentInformation.instance.requestConsentInfoUpdate(
       ConsentRequestParameters(),
@@ -31,7 +39,7 @@ class HubAds {
     await done.future.timeout(const Duration(seconds: 15), onTimeout: () {});
     if (!await ConsentInformation.instance.canRequestAds()) return;
     await MobileAds.instance.initialize();
-    _ready = true;
+    _ready.value = true;
     _loadInterstitial();
   }
 
@@ -41,7 +49,7 @@ class HubAds {
   }
 
   void _loadInterstitial() {
-    if (!_ready || disabled || interstitialUnitId == null || settings.interstitialCap == 0) return;
+    if (!_ready.value || disabled || interstitialUnitId == null || settings.interstitialCap == 0) return;
     InterstitialAd.load(
       adUnitId: interstitialUnitId!,
       request: const AdRequest(),
@@ -69,12 +77,17 @@ class HubAds {
 
   Widget banner() {
     if (disabled || !settings.bannersOn || bannerUnitId == null) return const SizedBox.shrink();
-    return _HubBanner(unitId: bannerUnitId!, ready: _ready, houseAds: settings.houseAds);
+    // Built again once ads are ready, which can be after the first screen shows.
+    return ValueListenableBuilder(
+      valueListenable: _ready,
+      builder: (_, ready, __) =>
+          _HubBanner(key: ValueKey(ready), unitId: bannerUnitId!, ready: ready, houseAds: settings.houseAds),
+    );
   }
 }
 
 class _HubBanner extends StatefulWidget {
-  const _HubBanner({required this.unitId, required this.ready, required this.houseAds});
+  const _HubBanner({super.key, required this.unitId, required this.ready, required this.houseAds});
   final String unitId;
   final bool ready;
   final List<Map<String, dynamic>> houseAds;

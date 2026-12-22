@@ -29,8 +29,8 @@ class HubPro {
 
   Future<bool> buy(Package p) async {
     try {
-      final info = await Purchases.purchasePackage(p);
-      isPro = info.entitlements.active.containsKey(entitlement);
+      final result = await Purchases.purchase(PurchaseParams.package(p));
+      isPro = result.customerInfo.entitlements.active.containsKey(entitlement);
     } catch (_) {}
     return isPro;
   }
