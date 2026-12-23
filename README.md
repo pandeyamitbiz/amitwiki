@@ -13,7 +13,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 
 ## State on 22 Dec 2026
 
-- **Neon:** all 18 tables exist on the `main` branch, empty. A `dev` branch holds the sample rows
+- **Neon:** all 18 tables exist on the `main` branch, which holds the six topics, six guides and four site pages, with no sample rows. A `dev` branch holds the sample rows
   in `db/seed_dev.sql` plus all six real topics below (208 pages, 255 data tables), for testing.
 - **API:** 16 tests pass against a real Postgres (CI starts one; without `TEST_DATABASE_URL` the 10 database tests are
   skipped). Not run against Neon yet: the cloud workspace can't reach the Postgres port the API needs.
@@ -58,6 +58,7 @@ policy risks and build prompts, is the Claude Doc "Utility apps hub: infrastruct
 
 ## Settings that matter
 
+- **Putting the website online:** follow `site/DEPLOY.md`. On Cloudflare, the build stops if a needed setting is missing.
 - **API:** the admin is locked unless Cloudflare Access is configured or `ENV=dev`. Leave `ENV` unset in production, and
   set `ADMIN_ORIGIN` to the admin's address. In Access, let `OPTIONS` requests to the API through, or the browser's
   first check fails and the admin can't load anything.
@@ -105,6 +106,6 @@ cd admin && npm install && npm run dev
 
 1. Run the API against the `dev` branch from a machine that can reach Neon's Postgres port, and connect the admin to it.
 2. Try all six apps on a phone, then add each app's Firebase files.
-3. Load the six topics into Neon's `main` branch before the first deploy.
+3. Put the website on Cloudflare Pages (`site/DEPLOY.md`). Neon's `main` branch already holds the six topics, guides and site pages.
 4. Decide whether reminders stay free: the first plan had them in Pro. They are free now, as Pro is not on sale yet.
 5. Per-topic sitemaps once there are enough pages.
