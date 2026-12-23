@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AdSlot from '../../components/AdSlot.astro';
-import { topics, entitiesByTopic, appsUsingTopic, md } from '../../lib/db';
+import Cards from '../../components/Cards.astro';
+import { topics, entitiesByTopic, appsUsingTopic, md, pages, tools } from '../../lib/db';
 export async function getStaticPaths() {
   const all = await topics();
   return all.map((t) => ({ params: { topic: t.slug }, props: { topic: t, children: all.filter((c) => c.parent_id === t.id) } }));
@@ -9,6 +10,8 @@ export async function getStaticPaths() {
 const { topic, children } = Astro.props;
 const items = await entitiesByTopic(topic.id);
 const apps = await appsUsingTopic(topic.id);
+const list = (await tools()).filter((t) => t.topic_slug === topic.slug);
+const guides = (await pages('guide')).filter((g) => g.topic_slug === topic.slug);
 ---
 <Base title={topic.seo?.title ?? topic.name} description={topic.seo?.description}
   jsonld={{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -18,8 +21,11 @@ const apps = await appsUsingTopic(topic.id);
   <h1>{topic.name}</h1>
   <div class="read" set:html={md(topic.intro_md)} />
   {children.length > 0 && <><h2>Sections</h2><div class="grid">{children.map((c) => <a class="card" href={`/${c.slug}`} style="text-decoration:none"><h3>{c.name}</h3></a>)}</div></>}
+  {(list.length > 0 || guides.length > 0) && <><h2>Start here</h2>
+    <Cards items={[...list.map((t) => ({ href: `/tools/${t.slug}`, title: t.name, text: t.config?.summary, tag: 'Tool' })),
+      ...guides.map((g) => ({ href: `/guides/${g.slug}`, title: g.title, text: g.seo?.description, tag: 'Guide' }))]} /></>}
   <AdSlot />
-  <h2>All {topic.name.toLowerCase()} pages</h2>
-  <div class="grid">{items.map((e) => <a class="card" href={`/${topic.slug}/${e.slug}`} style="text-decoration:none"><h3>{e.name}</h3><p>{e.summary}</p></a>)}</div>
+  {items.length > 0 && <><h2>All {topic.name.toLowerCase()} pages</h2>
+    <Cards items={items.map((e) => ({ href: `/${topic.slug}/${e.slug}`, title: e.name, text: e.summary }))} /></>}
   {apps.length > 0 && <><h2>Apps for this topic</h2><p>{apps.map((a) => <a class="btn outline" href={`/apps/${a.slug}`} style="margin-right:8px">{a.name}</a>)}</p></>}
 </Base>

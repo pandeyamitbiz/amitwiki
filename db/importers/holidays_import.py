@@ -57,10 +57,14 @@ def long_weekends(year: int, hol: set[dt.date]) -> list[dict]:
 
 def best_breaks(year: int, hol: set[dt.date], leave: int, top: int = 5) -> list[dict]:
     """Longest breaks you can make with at most `leave` days of leave, best value first.
+    A break starts in `year`. It may run up to 14 days into the next one, if `hol` has that year's holidays too.
     The site and the app run the same logic so the answers match."""
-    days = [dt.date(year, 1, 1) + dt.timedelta(i) for i in range((dt.date(year, 12, 31) - dt.date(year, 1, 1)).days + 1)]
+    last = dt.date(year + 1, 1, 14) if any(d.year == year + 1 for d in hol) else dt.date(year, 12, 31)
+    days = [dt.date(year, 1, 1) + dt.timedelta(i) for i in range((last - dt.date(year, 1, 1)).days + 1)]
     cands = []
     for i, s in enumerate(days):
+        if s.year > year:
+            break
         if i > 0 and is_off(days[i - 1], hol):
             continue  # a break starts on the first day off or leave day
         used, j, taken = 0, i, []
@@ -107,7 +111,8 @@ def build(years: list[int]) -> dict:
         hol0 = national_holidays(cc, y0)
         set0 = {d for d, _ in hol0}
         lw = long_weekends(y0, set0)
-        b1, b4 = best_breaks(y0, set0, 1, 3), best_breaks(y0, set0, 4, 3)
+        both = set0 | {d for d, _ in national_holidays(cc, y0 + 1)}
+        b1, b4 = best_breaks(y0, both, 1, 3), best_breaks(y0, both, 4, 3)
         named = [n for _, n in hol0 if "observed" not in n.lower() and "substitute" not in n.lower()]
         weekday_off = sum(1 for d in set0 if d.weekday() < 5)
         lines = [f"{name} has **{len(named)} national public holidays in {y0}**, "

@@ -28,6 +28,14 @@ main { padding: var(--s5) 0 var(--s6); }
 .grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); }
 .card h3 { margin-top: 0; } .card p { margin: 0; color: var(--muted); font-size: 15px; }
+.card.link { display: block; text-decoration: none; color: inherit; }
+.card.link:hover { border-color: var(--navy); } .card.link h3 { margin-bottom: var(--s1); } .card.link .tag + h3 { margin-top: var(--s1); }
+.search { display: flex; gap: var(--s1); max-width: var(--read); margin: var(--s3) 0; }
+.search input { flex: 1; min-width: 0; padding: 12px var(--s2); font: 400 17px Inter, sans-serif; border: 2px solid var(--navy); border-radius: var(--radius); background: #fff; color: var(--navy); }
+button.btn { font: 600 17px Inter, sans-serif; cursor: pointer; }
+.scroll { overflow-x: auto; margin: var(--s3) 0; } .scroll th { width: auto; }
+.skip { position: absolute; left: -9999px; } .skip:focus { left: var(--s2); top: var(--s2); background: var(--surface); padding: var(--s1) var(--s2); z-index: 9; }
+:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
 .tag { display: inline-block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
   color: var(--navy); background: color-mix(in srgb, var(--saffron) 22%, transparent); padding: 2px var(--s1); border-radius: 4px; }
 table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 15px; }
@@ -46,3 +54,4 @@ th { font-weight: 600; color: var(--navy-2); width: 36%; }
 aside .card { position: sticky; top: var(--s3); }
 footer.site { border-top: 1px solid var(--line); padding: var(--s4) 0; font-size: 14px; color: var(--muted); }
 footer.site a { color: var(--muted); margin-right: var(--s2); }
+@media (max-width: 560px) { header.site .wrap { height: auto; min-height: 64px; flex-wrap: wrap; padding-block: 12px; gap: 4px 16px; } nav a { margin: 0 var(--s2) 0 0; } }

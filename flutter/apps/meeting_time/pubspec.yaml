@@ -11,7 +11,7 @@ dependencies:
     sdk: flutter
   hub_core:
     path: ../../hub_core
-  timezone: ^0.10.0
+  timezone: ^0.11.0
   shared_preferences: ^2.3.3
 
 dev_dependencies:
@@ -20,3 +20,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Starter data for the first launch, made by flutter/tool/bundle_data.py
+  assets:
+    - assets/hub/content/
+    - assets/hub/datasets/

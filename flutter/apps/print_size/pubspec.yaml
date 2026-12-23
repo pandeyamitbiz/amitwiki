@@ -1,0 +1,25 @@
+name: print_size
+description: Print Size - the pixels you need for any paper size, and how sharp your image will print. Sixth hero app on the hub.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hub_core:
+    path: ../../hub_core
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  # Starter data for the first launch, made by flutter/tool/bundle_data.py
+  assets:
+    - assets/hub/content/
+    - assets/hub/datasets/

@@ -1,8 +1,9 @@
 ---
 import '../styles/global.css';
-import { site } from '../lib/db';
+import { apps, site } from '../lib/db';
 interface Props { title: string; description?: string; jsonld?: object | object[]; noindex?: boolean }
 const { title, description = '', jsonld, noindex = false } = Astro.props;
+const hasApps = (await apps()).length > 0;
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
 ---
@@ -21,16 +22,20 @@ const fullTitle = title === site.name ? title : `${title} | ${site.name}`;
   <meta property="og:type" content="website" />
   <link rel="sitemap" href="/sitemap-index.xml" />
   {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <!-- In the EEA, UK and Switzerland nothing is stored until the visitor agrees (Google Consent Mode). -->
+  {(site.adsense || site.ga4) && <script is:inline>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500,region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});</script>}
   {site.adsense && <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsense}`} crossorigin="anonymous"></script>}
   {site.ga4 && <script async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`}></script>}
-  {site.ga4 && <script is:inline define:vars={{ id: site.ga4 }}>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',id);</script>}
+  {site.ga4 && <script is:inline define:vars={{ id: site.ga4 }}>gtag('js',new Date());gtag('config',id);</script>}
 </head>
 <body>
+  <a class="skip" href="#main">Skip to the content</a>
   <header class="site"><div class="wrap">
     <a class="brand" href="/">{site.name}</a>
-    <nav><a href="/search">Search</a><a href="/guides">Guides</a><a href="/tools">Tools</a><a href="/apps">Apps</a></nav>
+    <nav><a href="/tools">Tools</a><a href="/guides">Guides</a>{hasApps && <a href="/apps">Apps</a>}<a href="/search">Search</a></nav>
   </div></header>
-  <main><div class="wrap"><slot /></div></main>
+  <main id="main"><div class="wrap"><slot /></div></main>
   <footer class="site"><div class="wrap">
     <a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
     <p>© {new Date().getFullYear()} {site.name}</p>

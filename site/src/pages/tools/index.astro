@@ -1,9 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Cards from '../../components/Cards.astro';
 import { tools } from '../../lib/db';
 const list = await tools();
 ---
 <Base title="Free tools" description="Free tools built on our data, in your browser and on your phone.">
   <h1>Free tools</h1>
-  <div class="grid">{list.map((t) => <a class="card" href={`/tools/${t.slug}`} style="text-decoration:none"><h3>{t.name}</h3><p>{t.config?.summary ?? ''}</p></a>)}</div>
+  <Cards items={list.map((t) => ({ href: `/tools/${t.slug}`, title: t.name, text: t.config?.summary }))} />
 </Base>

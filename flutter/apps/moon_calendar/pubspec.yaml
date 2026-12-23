@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   hub_core:
     path: ../../hub_core
+  hub_reminders:
+    path: ../../hub_reminders
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +20,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Starter data for the first launch, made by flutter/tool/bundle_data.py
+  assets:
+    - assets/hub/content/
+    - assets/hub/datasets/

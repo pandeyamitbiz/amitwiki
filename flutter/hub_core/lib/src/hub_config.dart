@@ -27,6 +27,10 @@ class HubConfig {
   final String? interstitialUnitId;
   final String proEntitlement;
 
+  /// False while the addresses above are still the placeholders. The app then runs on its bundled
+  /// data and sends nothing, because yourhub.com is not ours.
+  bool get isLive => ![apiBase, cdnBase, siteBase].any((u) => u.contains('yourhub.com'));
+
   String get manifestUrl => '$cdnBase/v1/$appSlug/manifest.json';
   String fileUrl(String path) => '$cdnBase/v1/$appSlug/$path';
   String get privacyUrl => '$siteBase/apps/$appSlug/privacy';

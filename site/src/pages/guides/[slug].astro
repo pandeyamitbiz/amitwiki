@@ -1,14 +1,23 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AdSlot from '../../components/AdSlot.astro';
-import { pages, md } from '../../lib/db';
+import Cards from '../../components/Cards.astro';
+import { pages, tools, md } from '../../lib/db';
 export async function getStaticPaths() {
   return (await pages('guide')).map((g) => ({ params: { slug: g.slug }, props: { g } }));
 }
 const { g } = Astro.props;
+const updated = new Date(g.updated_at).toISOString().slice(0, 10);
+const tool = (await tools()).find((t) => g.topic_slug && t.topic_slug === g.topic_slug);
+const more = (await pages('guide')).filter((x) => x.slug !== g.slug).slice(0, tool ? 2 : 3);
 ---
 <Base title={g.seo?.title ?? g.title} description={g.seo?.description}
   jsonld={{ '@context': 'https://schema.org', '@type': 'Article', headline: g.title, dateModified: new Date(g.updated_at).toISOString() }}>
   <div class="crumbs"><a href="/">Home</a> / <a href="/guides">Guides</a></div>
-  <article class="read"><h1>{g.title}</h1><AdSlot /><div set:html={md(g.body_md)} /></article>
+  <article class="read"><h1>{g.title}</h1>
+    <p class="meta">{g.topic_slug && <><a href={`/${g.topic_slug}`}>{g.topic_name}</a>. </>}Last updated {updated}</p>
+    <AdSlot /><div set:html={md(g.body_md)} /></article>
+  <h2>Next</h2>
+  <Cards items={[...(tool ? [{ href: `/tools/${tool.slug}`, title: tool.name, text: tool.config?.summary, tag: 'Tool' }] : []),
+    ...more.map((x) => ({ href: `/guides/${x.slug}`, title: x.title, text: x.seo?.description, tag: 'Guide' }))]} />
 </Base>

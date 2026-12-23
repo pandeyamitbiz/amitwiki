@@ -26,12 +26,14 @@ const years = [...new Set(rows.map((r) => r.slug.split('-').pop()))].sort();
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   const fmt = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   function breaks(year, hol, leave, top = 5) {
-    const start = Date.UTC(year, 0, 1), end = Date.UTC(year, 11, 31);
+    // A break may run up to 14 days into the next year, if that year's holidays are known.
+    const nextKnown = [...hol].some((d) => d.startsWith(`${year + 1}-`));
+    const start = Date.UTC(year, 0, 1), last = Date.UTC(year, 11, 31), end = nextKnown ? Date.UTC(year + 1, 0, 14) : last;
     const days = []; for (let t = start; t <= end; t += DAY) days.push(t);
     const off = (t) => { const w = new Date(t).getUTCDay(); return w === 0 || w === 6 || hol.has(iso(t)); };
     const cands = [];
     days.forEach((s, i) => {
-      if (i > 0 && off(days[i - 1])) return;
+      if (s > last || (i > 0 && off(days[i - 1]))) return;
       let used = 0, j = i; const taken = [];
       while (j < days.length) { if (!off(days[j])) { if (used === leave) break; used++; taken.push(iso(days[j])); } j++; }
       const len = j - i, hasHol = days.slice(i, j).some((t) => hol.has(iso(t)));
@@ -44,7 +46,7 @@ const years = [...new Set(rows.map((r) => r.slug.split('-').pop()))].sort();
   }
   function render() {
     const cc = $('lw-country').value, year = +$('lw-year').value, leave = +$('lw-leave').value;
-    const list = data[cc]?.years[year] ?? [];
+    const list = data[cc]?.years[year] ? [...data[cc].years[year], ...(data[cc].years[year + 1] ?? [])] : [];
     const names = new Map(list);
     const res = breaks(year, new Set(names.keys()), leave);
     $('lw-results').innerHTML = res.length === 0 ? '<p class="meta">No breaks found for this choice.</p>' : res.map((r, k) => `

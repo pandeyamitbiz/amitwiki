@@ -21,3 +21,13 @@ List<HourRow> dayGrid(List<String> zones, DateTime day) {
       ]),
   ];
 }
+
+/// The hour in every city, ready to paste into a message. Each line has its own day, as it can differ.
+String meetingText(List<String> cities, HourRow row) {
+  const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return [
+    for (final (i, t) in row.times.indexed)
+      '${cities[i]}: ${wd[t.weekday - 1]} ${t.day} ${mo[t.month - 1]}, ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}',
+  ].join('\n');
+}

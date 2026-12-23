@@ -1,0 +1,62 @@
+---
+// Runs in the browser: only the list of sizes comes from the hub.
+// Same rounding as db/importers/paper_import.py and the Print Size app.
+import { paperSizes } from '../../lib/db';
+const sizes = (await paperSizes()).map((r: any) => r.data ?? r);
+const groups = [...new Set(sizes.map((s: any) => s.group))] as string[];
+---
+<div class="card ps">
+  <div class="ps-form">
+    <label>Paper size<select id="ps-size">{groups.map((g) => <optgroup label={g}>{sizes.filter((s: any) => s.group === g).map((s: any) => <option value={s.slug} selected={s.slug === 'a4'}>{s.name}</option>)}</optgroup>)}</select></label>
+  </div>
+  <p id="ps-dims"></p>
+  <h2>Pixels you need</h2>
+  <div class="ps-form">
+    <label>DPI<select id="ps-dpi">{[72, 96, 150, 200, 300, 600].map((d) => <option selected={d === 300}>{d}</option>)}</select></label>
+    <label>Bleed on each side (mm)<input id="ps-bleed" type="number" min="0" max="50" step="0.5" value="0" /></label>
+  </div>
+  <div id="ps-need" aria-live="polite"></div>
+  <h2>Will my image print sharply?</h2>
+  <div class="ps-form">
+    <label>Image width (pixels)<input id="ps-w" type="number" min="1" max="100000" value="4000" /></label>
+    <label>Image height (pixels)<input id="ps-h" type="number" min="1" max="100000" value="3000" /></label>
+  </div>
+  <div id="ps-check" aria-live="polite"></div>
+</div>
+<script is:inline define:vars={{ sizes }}>
+  const $ = (id) => document.getElementById(id);
+  const IN = 25.4;
+  const px = (mm, dpi) => Math.floor(mm / IN * dpi + 0.5 + 1e-6);
+  const num = (v, p) => String(+v.toFixed(p));
+  // DPI when the picture fills the sheet: the sheet is turned to match, and any extra is cropped.
+  const dpiOn = (s, w, h) => Math.min(Math.max(w, h) / (s.h_mm / IN), Math.min(w, h) / (s.w_mm / IN));
+  const verdict = (d) => d >= 300 ? ['Sharp', 'Good even when held close.'] : d >= 200 ? ['Good', 'Most people will not see any softness.']
+    : d >= 150 ? ['Fine from a distance', 'Good for a poster or a frame on the wall, a little soft up close.'] : ['Soft', 'Expect blur or visible pixels. Pick a smaller size or a larger image.'];
+  function render() {
+    const s = sizes.find((x) => x.slug === $('ps-size').value);
+    $('ps-dims').textContent = `${s.name} is ${num(s.w_mm, 1)} × ${num(s.h_mm, 1)} mm, or ${num(s.w_mm / IN, 2)} × ${num(s.h_mm / IN, 2)} inches.`;
+    const dpi = +$('ps-dpi').value, bleed = $('ps-bleed').value === '' ? 0 : Number($('ps-bleed').value);
+    if (!(bleed >= 0 && bleed <= 50)) $('ps-need').innerHTML = '<p class="meta">Enter a bleed from 0 to 50 mm.</p>';
+    else {
+      const a = px(s.w_mm + 2 * bleed, dpi), b = px(s.h_mm + 2 * bleed, dpi);
+      $('ps-need').innerHTML = `<p class="ps-big">${a} × ${b} pixels</p><p>${num(a * b / 1e6, 1)} megapixels at ${dpi} DPI${bleed ? `, with ${num(bleed, 1)} mm of bleed on each side` : ''}. Swap the numbers for landscape.</p>`;
+    }
+    const w = Number($('ps-w').value), h = Number($('ps-h').value);
+    if (!(Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0)) { $('ps-check').innerHTML = '<p class="meta">Enter the width and height in whole pixels.</p>'; return; }
+    const d = dpiOn(s, w, h), [title, text] = verdict(Math.round(d));
+    const biggest = (min) => sizes.filter((x) => x.group !== 'Envelopes' && Math.round(dpiOn(x, w, h)) >= min).sort((x, y) => y.w_mm * y.h_mm - x.w_mm * x.h_mm)[0];
+    const b300 = biggest(300), b150 = biggest(150);
+    $('ps-check').innerHTML = `<p class="ps-big">${title}: ${Math.round(d)} DPI</p><p>${text}</p>`
+      + `<p>Largest size at 300 DPI: <strong>${b300 ? b300.name : 'none of these'}</strong>. At 150 DPI: <strong>${b150 ? b150.name : 'none of these'}</strong>.</p>`;
+  }
+  ['ps-size', 'ps-dpi', 'ps-bleed', 'ps-w', 'ps-h'].forEach((id) => $(id).addEventListener('input', render));
+  render();
+</script>
+<style is:global>
+  .ps h2 { margin: 32px 0 16px; }
+  .ps-form { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+  .ps-form label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; font-size: 14px; }
+  .ps-form select, .ps-form input { padding: 12px 16px; border: 2px solid var(--navy); border-radius: 8px; font: 500 16px Inter, sans-serif; background: #fff; color: var(--navy); min-width: 180px; }
+  .ps .ps-big { font: 800 32px/1.2 'Plus Jakarta Sans', sans-serif; color: var(--terracotta); margin-bottom: 8px; }
+  .ps strong { color: var(--navy); }
+</style>

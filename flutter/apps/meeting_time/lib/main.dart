@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hub_core/hub_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'overlap.dart';
 
@@ -81,6 +82,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
     }
   }
 
+  Future<void> _copy(HourRow r) async {
+    await Clipboard.setData(ClipboardData(text: meetingText([for (final c in _picked) c.name], r)));
+    widget.hub.analytics.toolUsed('copy_time');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it into your message.')));
+  }
+
   String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
@@ -101,7 +109,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
         ),
         IconButton(
           icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _Settings(hub: hub))),
+          tooltip: 'Settings',
+          onPressed: () => HubSettingsPage.open(context, hub),
         ),
       ]),
       floatingActionButton: FloatingActionButton.extended(
@@ -118,6 +127,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
             style: t.textTheme.titleLarge,
           ),
         ),
+        if (_picked.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(alignment: Alignment.centerLeft, child: Text('Tap an hour to copy it for everyone.', style: t.textTheme.bodySmall)),
+          ),
         SizedBox(
           height: 48,
           child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -137,7 +151,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
             itemCount: rows.length,
             itemBuilder: (_, i) {
               final r = rows[i];
-              return Container(
+              return InkWell(
+                onTap: () => _copy(r),
+                child: Container(
                 margin: const EdgeInsets.only(bottom: 4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
@@ -155,7 +171,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                           )),
                     ),
                 ]),
-              );
+              ));
             },
           ),
         ),
@@ -181,21 +197,4 @@ class _CitySearch extends SearchDelegate<City?> {
       for (final c in hits) ListTile(title: Text(c.name), subtitle: Text(c.zone), onTap: () => close(context, c)),
     ]);
   }
-}
-
-class _Settings extends StatelessWidget {
-  const _Settings({required this.hub});
-  final Hub hub;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(children: [
-          ListTile(
-            leading: const Icon(Icons.chat_bubble_outline),
-            title: const Text('Send feedback'),
-            onTap: () => hub.feedback.open(context),
-          ),
-          HubLegalTiles(config: hub.config, onPrivacyChoices: hub.ads.showPrivacyOptions),
-        ]),
-      );
 }

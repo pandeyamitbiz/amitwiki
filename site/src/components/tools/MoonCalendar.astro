@@ -69,10 +69,12 @@ const phases = (await moonPhases()).map((r: any) => r.data ?? r);
   .mc-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .mc-bar h2 { margin: 0; }
   .mc-bar button:disabled { opacity: .4; cursor: default; }
-  .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 24px 0; }
+  .mc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 24px 0; }
   .mc-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
   .mc-day { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 88px; }
   .mc-day span { align-self: flex-start; font-weight: 600; font-size: 13px; }
   .mc-day small { font-size: 11px; color: var(--muted); }
   .mc-list { padding-left: 20px; } .mc-list li { margin-bottom: 8px; }
+  .mc-bar { flex-wrap: wrap; }
+  @media (max-width: 560px) { .mc { padding: 16px; } .mc-grid { gap: 4px; } .mc-day { padding: 4px 0; min-width: 0; } .mc-day svg { max-width: 100%; height: auto; } .mc-bar h2 { font-size: 17px; } .mc-bar .btn { padding: 8px; font-size: 14px; } }
 </style>

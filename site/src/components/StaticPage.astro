@@ -1,0 +1,17 @@
+---
+// About, contact, privacy and terms: written in db/content/pages or in the admin (kind static or legal).
+import Base from '../layouts/Base.astro';
+import { fill, md, pages, site } from '../lib/db';
+interface Props { slug: string; name: string }
+const { slug, name } = Astro.props;
+const page = [...(await pages('static')), ...(await pages('legal'))].find((r) => r.slug === slug);
+const title = page?.title ?? name;
+if (page?.body_md?.includes('{{contact}}') && !site.contact) console.warn(`/${slug}: set CONTACT_EMAIL before the site goes live.`);
+---
+<Base title={title} description={fill(page?.seo?.description)}>
+  <article class="read"><h1>{title}</h1>
+    {page
+      ? <><p class="meta">Last updated {new Date(page.updated_at).toISOString().slice(0, 10)}</p><div set:html={md(page.body_md)} /></>
+      : <p class="meta">This page is not written yet.</p>}
+  </article>
+</Base>

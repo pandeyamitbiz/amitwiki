@@ -1,21 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
-import { topics, pages, site } from '../lib/db';
-const all = await topics();
-const roots = all.filter((t) => !t.parent_id);
-const guides = (await pages('guide')).slice(0, 6);
+import Cards from '../components/Cards.astro';
+import { pages, site, tools, topics } from '../lib/db';
+const all = (await topics()).filter((t) => t.pages > 0);
+const list = await tools();
+const guides = await pages('guide');
 ---
-<Base title={site.name} description={`${site.name}: clear facts, data and free tools, kept up to date.`}
+<Base title={site.name} description={`${site.name}: free tools and checked facts on holidays, time zones, sunrise, moon phases, working days and paper sizes.`}
   jsonld={{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: Astro.site?.toString() }}>
-  <h1>{site.name}</h1>
-  <p class="lede">Clear facts, live data and free tools, kept up to date and checked against their sources.</p>
+  <h1>Dates, times and sizes, worked out for you</h1>
+  <p class="lede">Free tools and plain facts, calculated from open data. No sign-up.</p>
+  <form action="/search" class="search" role="search">
+    <input type="search" name="q" aria-label="Search the site" placeholder="Try London, A4 or week numbers" />
+    <button class="btn">Search</button>
+  </form>
+  {list.length > 0 && <><h2>Tools</h2>
+    <Cards items={list.map((t) => ({ href: `/tools/${t.slug}`, title: t.name, text: t.config?.summary }))} /></>}
   <h2>Topics</h2>
-  {roots.length === 0 && <p class="meta">Topics appear here once they are published from the admin.</p>}
-  <div class="grid">
-    {roots.map((t) => <a class="card" href={`/${t.slug}`} style="text-decoration:none"><h3>{t.name}</h3><p>{t.seo?.description ?? ''}</p></a>)}
-  </div>
-  {guides.length > 0 && <>
-    <h2>Latest guides</h2>
-    <div class="grid">{guides.map((g) => <a class="card" href={`/guides/${g.slug}`} style="text-decoration:none"><span class="tag">Guide</span><h3>{g.title}</h3></a>)}</div>
-  </>}
+  {all.length === 0 && <p class="meta">Topics appear here once they are published from the admin.</p>}
+  <Cards items={all.map((t) => ({ href: `/${t.slug}`, title: t.name, text: t.seo?.description, tag: `${t.pages} pages` }))} />
+  {guides.length > 0 && <><h2>Guides</h2>
+    <Cards items={guides.map((g) => ({ href: `/guides/${g.slug}`, title: g.title, text: g.seo?.description }))} /></>}
 </Base>

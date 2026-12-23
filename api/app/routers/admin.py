@@ -1,4 +1,6 @@
 """Admin CRUD. Every table and column is on an allow-list; every write is audited."""
+import re
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
@@ -85,12 +87,44 @@ async def list_dataset_rows(dataset_id: UUID, limit: int = 200, admin: str = Adm
     return [dict(r) for r in rows]
 
 
-@router.get("/{table}")
-async def list_rows(table: str, limit: int = 100, offset: int = 0, admin: str = AdminUser):
+# table -> columns the list's search box looks in
+SEARCH = {"topics": ["name", "slug"], "entity_types": ["name", "slug"], "entities": ["name", "slug", "summary"],
+          "datasets": ["name", "slug"], "pages": ["title", "slug"], "media": ["r2_key", "alt"],
+          "apps": ["name", "slug", "package_name"], "tools": ["name", "slug"], "feedback": ["message"]}
+FILTERS = {"entities": {"status", "topic_id"}, "datasets": {"topic_id"}, "pages": {"status", "topic_id"},
+           "apps": {"status"}, "tools": {"status", "app_id"}, "feedback": {"status", "app_id"}}
+
+
+@router.get("/options/{table}")
+async def options(table: str, admin: str = AdminUser):
+    """Every row's id and name, for the pick lists."""
     t = _table(table)
+    label = "title" if t == "pages" else "r2_key" if t == "media" else "name"
+    if t == "feedback":
+        raise HTTPException(404, "no pick list for feedback")
+    return [dict(r) for r in await get_pool().fetch(f"select id, {label} as label from {t} order by 2")]
+
+
+@router.get("/{table}")
+async def list_rows(table: str, limit: int = 50, offset: int = 0, q: str = "", status: str = "",
+                    topic_id: UUID | None = None, app_id: UUID | None = None, admin: str = AdminUser):
+    t = _table(table)
+    where, args = [], []
+    if q.strip():
+        args.append("%" + re.sub(r"([\\%_])", r"\\\1", q.strip()[:80]) + "%")
+        where.append("(" + " or ".join(f"{c} ilike ${len(args)}" for c in SEARCH[t]) + ")")
+    for col, val in (("status", status), ("topic_id", topic_id), ("app_id", app_id)):
+        if val:
+            if col not in FILTERS.get(t, set()):
+                raise HTTPException(422, f"{t} cannot be filtered by {col}")
+            args.append(val)
+            where.append(f"{col} = ${len(args)}")
+    cond = f" where {' and '.join(where)}" if where else ""
+    total = await get_pool().fetchval(f"select count(*) from {t}{cond}", *args)
     rows = await get_pool().fetch(
-        f"select * from {t} order by created_at desc limit $1 offset $2", min(limit, 500), offset)
-    return [dict(r) for r in rows]
+        f"select * from {t}{cond} order by created_at desc, id limit ${len(args) + 1} offset ${len(args) + 2}",
+        *args, max(1, min(limit, 500)), max(0, offset))
+    return {"total": total, "rows": [dict(r) for r in rows]}
 
 
 @router.get("/{table}/{row_id}")
@@ -106,12 +140,14 @@ async def get_row(table: str, row_id: UUID, admin: str = AdminUser):
 async def create_row(table: str, data: dict[str, Any], admin: str = AdminUser):
     t = _table(table)
     data = _clean(t, data)
+    if t in VERSIONED and data.get("status") == "published":
+        data = {**data, "published_at": datetime.now(timezone.utc)}
     cols = list(data)
     sql = (f"insert into {t} ({', '.join(cols)}) values "
            f"({', '.join(f'${i + 1}' for i in range(len(cols)))}) returning *")
     async with get_pool().acquire() as conn, conn.transaction():
         row = dict(await conn.fetchrow(sql, *data.values()))
-        await _audit(conn, admin, "create", t, row["id"], None, data)
+        await _audit(conn, admin, "create", t, row["id"], None, {k: v for k, v in data.items() if k != "published_at"})
     return row
 
 
@@ -125,7 +161,7 @@ async def update_row(table: str, row_id: UUID, data: dict[str, Any], admin: str 
     if t in VERSIONED:
         sets.append("version = version + 1")
         if data.get("status") == "published":
-            sets.append("published_at = now()")
+            sets.append("published_at = coalesce(published_at, now())")
     async with get_pool().acquire() as conn, conn.transaction():
         before = await conn.fetchrow(f"select * from {t} where id = $1 for update", row_id)
         if not before:
@@ -135,17 +171,6 @@ async def update_row(table: str, row_id: UUID, data: dict[str, Any], admin: str 
         await _audit(conn, admin, "update", t, row_id,
                      {k: before[k] for k in data}, data)
     return row
-
-
-@router.put("/apps/{app_id}/config/{key}")
-async def set_app_config(app_id: UUID, key: str, value: Any = Body(...), admin: str = AdminUser):
-    async with get_pool().acquire() as conn, conn.transaction():
-        await conn.execute(
-            """insert into app_config (app_id, key, value) values ($1, $2, $3)
-               on conflict (app_id, key) do update set value = excluded.value, updated_at = now()""",
-            app_id, key, value)
-        await _audit(conn, admin, "config", "app_config", app_id, None, {key: value})
-    return {"ok": True}
 
 
 @router.post("/apps/{app_id}/keys", status_code=201)
